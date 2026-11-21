@@ -61,6 +61,27 @@ yarn api
 
 You can also open `web/index.html` directly. The frontend uses Tailwind through the browser CDN and calls `http://127.0.0.1:3000` by default when opened as a local file.
 
+## Running it as a service for several users
+
+By default the server is the local, single-user one described above: no log-in, and the configuration is `config/*.js`. It refuses to listen on anything but the local machine.
+
+To serve several users, give it a Firebase project (the one of the webapp's Google log-in):
+
+```bash
+FIREBASE_PROJECT_ID=doctorplan-9fb88 \
+ALLOWED_ORIGINS=https://on-duty.example.com \
+HOST=0.0.0.0 PORT=8080 yarn api
+```
+
+- Every `/api/*` request needs `Authorization: Bearer <Firebase ID token>`; the server verifies it (signature, issuer, audience, expiry) and answers 401 otherwise. `/health` and the web page stay public.
+- Each user's configuration is kept apart, in the Firestore collection `userConfigs` (one document per user id). A user who never saved anything gets the example data of `config/*.js`. The server needs Firestore access: on a Google Cloud machine it uses the machine's own credentials; elsewhere set `GOOGLE_APPLICATION_CREDENTIALS`.
+- **Close that collection to browsers** in the Firestore security rules (only the server writes it): `match /userConfigs/{doc} { allow read, write: if false; }`.
+- Each calculation runs in its own process with the requesting user's configuration; jobs can only be read or cancelled by the user who started them.
+- `ALLOWED_ORIGINS` lists the origins allowed to call the API from a browser; no origin is allowed until it is set.
+- While `beta = true` in `config/pricing.js`, the webapp shows the estimated price crossed out with "Free during the beta".
+
+Not done yet: limits on how much CPU a user can ask for (population size, generations, jobs at once) and who may log in at all (invitations).
+
 ## Running tests
 
 ```bash

@@ -257,6 +257,8 @@
                     <p id="price-estimate" class="hidden mt-3 text-sm text-slate-500">
                         <span id="label-estimated-cost">Estimated cost:</span>
                         <span id="price-value" class="ml-1 font-semibold text-ink"></span>
+                        <span id="price-cross" class="hidden font-bold text-red-600" aria-hidden="true">✕</span>
+                        <span id="price-beta" class="hidden ml-1 font-semibold text-emerald-700"></span>
                     </p>
                 </details>
 
@@ -428,6 +430,8 @@
             priceEstimate: document.querySelector('#price-estimate'),
             labelEstimatedCost: document.querySelector('#label-estimated-cost'),
             priceValue: document.querySelector('#price-value'),
+            priceCross: document.querySelector('#price-cross'),
+            priceBeta: document.querySelector('#price-beta'),
             signinButton: document.querySelector('#signin-button'),
             userMenu: document.querySelector('#user-menu'),
             userAvatar: document.querySelector('#user-avatar'),
@@ -488,17 +492,6 @@
         let currentUser = null;
 
         const userRef = () => db.collection('users').doc(currentUser.uid);
-
-        const saveConfigToCloud = async (config) => {
-            if (!currentUser) return;
-            await userRef().collection('config').doc('current').set(config);
-        };
-
-        const loadConfigFromCloud = async () => {
-            if (!currentUser) return null;
-            const snap = await userRef().collection('config').doc('current').get();
-            return snap.exists ? snap.data() : null;
-        };
 
         const saveSettingsToCloud = async () => {
             if (!currentUser) return;
@@ -607,6 +600,8 @@
                 pricingTierLabels: {free: 'Free', low: 'Starter', medium: 'Pro', high: 'Enterprise'},
                 estimatedCost: 'Estimated cost:',
                 freeLabel: 'Free',
+                betaFreeLabel: 'Free during the beta',
+                signInRequired: 'Sign in with Google to use On-duty.',
                 labelScore: 'Score',
                 labelMean: 'Mean',
                 labelGeneration: 'Generation',
@@ -746,6 +741,8 @@
                 pricingTierLabels: {free: 'Free', low: 'Starter', medium: 'Pro', high: 'Enterprise'},
                 estimatedCost: 'Coste estimado:',
                 freeLabel: 'Gratis',
+                betaFreeLabel: 'Gratis durante la beta',
+                signInRequired: 'Inicia sesión con Google para usar On-duty.',
                 labelScore: 'Puntuación',
                 labelMean: 'Media',
                 labelGeneration: 'Generación',
@@ -1141,11 +1138,15 @@
 
         const request = async (path, options = {}) => {
             const apiBase = el.api.value.replace(/\/$/, '');
+            // The server needs to know who is asking: the configuration is the user's own (it lives on the server, not in this page)
+            const token = currentUser ? await currentUser.getIdToken() : null;
             const response = await fetch(`${apiBase}${path}`, {
-                headers: {'content-type': 'application/json'},
+                headers: {'content-type': 'application/json', ...(token ? {authorization: `Bearer ${token}`} : {})},
                 ...options
             });
             const payload = await response.json().catch(() => ({}));
+
+            if (response.status === 401) throw new Error(t.signInRequired);
 
             if (!response.ok) {
                 const details = Array.isArray(payload.details) ? ` ${payload.details.join(' ')}` : '';
@@ -1321,7 +1322,7 @@
 
             const tierLabel = t.pricingTierLabels[configState.pricingTier] ?? configState.pricingTier;
             el.pricingTierBadge.textContent = tierLabel ?? '';
-            el.pricingTierBadge.classList.toggle('hidden', !tierLabel);
+            el.pricingTierBadge.classList.toggle('hidden', !tierLabel || configState.beta === true);
             if (configState.version) {
                 const major = parseInt(configState.version, 10);
                 const versionLabel = major >= 1 ? `v${configState.version}` : 'beta';
@@ -1741,7 +1742,17 @@
                 return;
             }
             el.priceEstimate.classList.remove('hidden');
+            // While in beta nobody pays: the price it would have is crossed out in red, and the app says it is free
+            const crossedOut = configState.beta === true && price > 0;
             el.priceValue.textContent = price === 0 ? t.freeLabel : currencyFmt.format(price);
+            el.priceValue.classList.toggle('line-through', crossedOut);
+            el.priceValue.classList.toggle('decoration-red-600', crossedOut);
+            el.priceValue.classList.toggle('decoration-2', crossedOut);
+            el.priceValue.classList.toggle('text-slate-400', crossedOut);
+            el.priceValue.classList.toggle('text-ink', !crossedOut);
+            el.priceCross.classList.toggle('hidden', !crossedOut);
+            el.priceBeta.classList.toggle('hidden', !crossedOut);
+            el.priceBeta.textContent = crossedOut ? t.betaFreeLabel : '';
         };
 
         el.monthSelect.addEventListener('change', updatePrice);
@@ -1922,7 +1933,6 @@
                     method: 'PUT',
                     body: JSON.stringify(collectConfig())
                 });
-                await saveConfigToCloud(configState);
                 await saveSettingsToCloud();
                 renderConfig();
                 showMessage({type: 'success', text: t.configSaved});
@@ -2011,13 +2021,7 @@
                 el.historyPanel.classList.remove('hidden');
                 try {
                     await loadSettingsFromCloud();
-                    const cloudConfig = await loadConfigFromCloud();
-                    if (cloudConfig) {
-                        configState = cloudConfig;
-                        renderConfig();
-                    } else {
-                        await loadConfig();
-                    }
+                    await loadConfig();
                     await loadHistory();
                 } catch (err) {
                     showMessage({type: 'error', text: err.message});
