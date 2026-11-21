@@ -1060,17 +1060,26 @@
             el.stopButton.textContent = t.stop;
         };
 
-        // Time left: once the evolution has started, the pace of the generations so far (the calculation may end sooner if it reaches the stop score)
+        // Time left. From the first evaluations, the pace of evaluating the population gives the length of one generation; once there are
+        // generations behind, their real pace is used instead (the calculation may end sooner if it reaches the stop score)
         let evolveSample = null;
 
         const timeLeftText = (progress, phase) => {
+            const now = Date.now();
+            // The start of the evolution: the first progress seen (the initial population takes a fraction of a second, the first evaluations are reported at 10% steps)
+            if (!evolveSample && (phase === 'initializing' || phase === 'evolving')) evolveSample = {time: now, generation: 0};
             if (phase === 'initializing') return t.etaEstimating;
             if (phase !== 'evolving') return '';
-            const now = Date.now();
-            if (!evolveSample) evolveSample = {time: now, generation: progress.current};
             const done = progress.current - evolveSample.generation;
-            if (done < 2 || now - evolveSample.time < 1500) return t.etaEstimating;
-            const seconds = ((progress.total - progress.current) * (now - evolveSample.time) / done) / 1000;
+            const left = progress.total - progress.current;
+            let seconds = null;
+            if (done >= 2 && now - evolveSample.time >= 1500) {
+                seconds = (left * (now - evolveSample.time) / done) / 1000;
+            } else if (done < 1 && progress.evalCurrent > 0 && progress.evalCurrent / progress.evalTotal >= 0.1) {
+                const generationSeconds = (now - evolveSample.time) / 1000 * progress.evalTotal / progress.evalCurrent;
+                seconds = generationSeconds * left - (now - evolveSample.time) / 1000;
+            }
+            if (seconds === null) return t.etaEstimating;
             return seconds < 3 ? t.etaAlmostDone : t.etaLeft(seconds);
         };
 

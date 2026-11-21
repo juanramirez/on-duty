@@ -20,4 +20,19 @@ describe('schedule worker', () => {
         expect(messages.at(-1)).toBe('completed');
         expect(outcome).toBe(0);
     }, 60000);
+
+    // The webapp estimates the time left from the first evaluations, so they have to be reported before the first generation ends
+    it('reports the evaluation progress of the first generation before its first generation is done', async () => {
+        const worker = fork(WORKER, [], {stdio: ['ignore', 'ignore', 'ignore', 'ipc'], env: {...process.env, ONDUTY_CONFIG_JSON: JSON.stringify(smallConfig([['ann', 'Ann'], ['bob', 'Bob']]))}});
+        const progresses = [];
+        worker.on('message', message => message.type === 'progress' && progresses.push(message.progress));
+        const exited = new Promise(resolve => worker.on('exit', resolve));
+        worker.send({type: 'start', monthTimestamp: Math.floor(Date.UTC(2026, 11, 1) / 1000)});
+        await exited;
+
+        const first = progresses.find(progress => progress.phase === 'evolving');
+        expect(first.evalCurrent).toBeGreaterThan(0);
+        expect(first.current).toBe(0);
+        expect(first.total).toBeGreaterThan(0);
+    }, 60000);
 });
