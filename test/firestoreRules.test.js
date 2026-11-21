@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 // Regression: the first version of the rules denied everything, which broke the history of schedules and the preferences
 // that the webapp keeps in users/{uid} from the browser. (The rules themselves cannot run here: no emulator.)
 const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const block = (path) => rules.match(new RegExp(`match ${escapeRegExp(path)} \\{([^}]*)\\}`))?.[1] ?? '';
 
 describe('firestore.rules', () => {

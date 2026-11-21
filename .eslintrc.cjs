@@ -1,7 +1,9 @@
 module.exports = {
+  root: true,
+  ignorePatterns: ["web/vendor/", "node_modules/"],
   env: {
     browser: true,
-    es6: true,
+    es2022: true,
     node: true
   },
   extends: [
@@ -12,10 +14,12 @@ module.exports = {
     SharedArrayBuffer: 'readonly'
   },
   parserOptions: {
-    ecmaVersion: 2020,
+    ecmaVersion: 2022,
     sourceType: 'module'
   },
   rules: {
+    // `const {pricingTier, beta, version, ...rest} = x` is how a few fields are left out of a copy
+    'no-unused-vars': ['error', {ignoreRestSiblings: true}]
   },
   overrides: [
     {
