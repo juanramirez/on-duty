@@ -15,6 +15,12 @@ and checked locally (`docker build -t on-duty .`): without `FIREBASE_PROJECT_ID`
   - **CPU always allocated** (a job keeps computing between requests), so on Cloud Run: `--no-cpu-throttling`;
   - memory: the algorithm keeps 3 islands of 1000 candidates; start with 1 GiB and watch it.
 
+## The page's libraries
+
+The page serves its own copies of Tailwind's CSS, Chart.js and the Firebase SDK (`web/vendor`, committed), so visiting it does not
+reveal anything to CDNs. After changing the markup of `web/index.html` or a library version, run `npm run build:web` and commit the
+result. (Signing in still talks to Google, as it must.)
+
 ## Settings (environment)
 
 | Variable | Meaning |

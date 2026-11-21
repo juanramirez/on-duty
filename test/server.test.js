@@ -65,6 +65,26 @@ describe('the API needs a logged-in user', () => {
         expect(page.status).toBe(200);
         expect(page.headers.get('content-type')).toContain('text/html');
     });
+
+    // The page used to load Tailwind, Chart.js and Firebase from third-party CDNs, which told them who was using the service
+    it('serves the libraries of the page itself, publicly, and nothing else from the disk', async () => {
+        const html = await (await call(null, '/')).text();
+        expect(html).not.toMatch(/<(script|link)[^>]+(src|href)="https?:/);
+
+        const used = [...html.matchAll(/(?:src|href)="\/vendor\/([\w.-]+)"/g)].map(match => match[1]);
+        expect(used.length).toBeGreaterThanOrEqual(5);
+        for (const name of used) {
+            const response = await call(null, `/vendor/${name}`);
+            expect([name, response.status]).toEqual([name, 200]);
+            expect((await response.text()).length).toBeGreaterThan(1000);
+        }
+        expect((await call(null, '/vendor/tailwind.css')).headers.get('content-type')).toContain('text/css');
+        expect((await call(null, '/vendor/chart.umd.js')).headers.get('content-type')).toContain('javascript');
+
+        for (const path of ['/vendor/server.js', '/vendor/../lib/server.js', '/vendor/..%2Flib%2Fserver.js', '/vendor/%2e%2e/package.json', '/vendor/']) {
+            expect([path, (await call(null, path)).status === 200]).toEqual([path, false]);
+        }
+    });
 });
 
 describe("each user's configuration", () => {
