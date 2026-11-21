@@ -182,8 +182,12 @@
         <section id="progress-panel" class="hidden mt-4 rounded-md border border-line bg-white p-4">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p id="progress-title" class="text-sm font-semibold text-ink">Generating schedule</p>
+                    <p class="flex items-center gap-2 text-sm font-semibold text-ink">
+                        <span id="progress-spinner" class="hidden h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-slate-200 border-t-pine motion-reduce:animate-none" aria-hidden="true"></span>
+                        <span id="progress-title">Generating schedule</span>
+                    </p>
                     <p id="progress-detail" class="mt-1 text-sm text-slate-500">Preparing...</p>
+                    <p id="progress-eta" class="mt-0.5 text-xs text-slate-500" aria-live="off"></p>
                 </div>
                 <p id="progress-percent" class="text-sm font-semibold text-pine">0%</p>
             </div>
@@ -392,6 +396,8 @@
             message: document.querySelector('#message'),
             progressPanel: document.querySelector('#progress-panel'),
             progressTitle: document.querySelector('#progress-title'),
+            progressSpinner: document.querySelector('#progress-spinner'),
+            progressEta: document.querySelector('#progress-eta'),
             progressDetail: document.querySelector('#progress-detail'),
             progressPercent: document.querySelector('#progress-percent'),
             progressBar: document.querySelector('#progress-bar'),
@@ -635,6 +641,13 @@
                 phaseFailed: 'Failed',
                 phaseCancelled: 'Stopped',
                 preparing: 'Preparing...',
+                etaEstimating: 'Estimating the time left...',
+                etaAlmostDone: 'Almost done',
+                etaLeft: (seconds) => seconds < 60
+                    ? `About ${Math.max(5, Math.round(seconds / 5) * 5)} s left`
+                    : seconds < 3600
+                        ? `About ${Math.ceil(seconds / 60)} min left`
+                        : `About ${Math.floor(seconds / 3600)} h ${Math.ceil((seconds % 3600) / 60)} min left`,
                 progressInitDetail: (current, total) => `${current} / ${total} individuals`,
                 progressEvolDetail: (current, total) => `Generation ${current} of ${total}`,
                 evalDetail: (current, total) => `Evaluating candidates: ${current} / ${total}`,
@@ -781,6 +794,13 @@
                 phaseFailed: 'Error',
                 phaseCancelled: 'Detenido',
                 preparing: 'Preparando...',
+                etaEstimating: 'Estimando el tiempo restante...',
+                etaAlmostDone: 'Casi listo',
+                etaLeft: (seconds) => seconds < 60
+                    ? `Quedan unos ${Math.max(5, Math.round(seconds / 5) * 5)} s`
+                    : seconds < 3600
+                        ? `Quedan unos ${Math.ceil(seconds / 60)} min`
+                        : `Quedan unas ${Math.floor(seconds / 3600)} h ${Math.ceil((seconds % 3600) / 60)} min`,
                 progressInitDetail: (current, total) => `${current} / ${total} individuos`,
                 progressEvolDetail: (current, total) => `Generación ${current} de ${total}`,
                 evalDetail: (current, total) => `Evaluando candidatos: ${current} / ${total}`,
@@ -1040,7 +1060,24 @@
             el.stopButton.textContent = t.stop;
         };
 
+        // Time left: once the evolution has started, the pace of the generations so far (the calculation may end sooner if it reaches the stop score)
+        let evolveSample = null;
+
+        const timeLeftText = (progress, phase) => {
+            if (phase === 'initializing') return t.etaEstimating;
+            if (phase !== 'evolving') return '';
+            const now = Date.now();
+            if (!evolveSample) evolveSample = {time: now, generation: progress.current};
+            const done = progress.current - evolveSample.generation;
+            if (done < 2 || now - evolveSample.time < 1500) return t.etaEstimating;
+            const seconds = ((progress.total - progress.current) * (now - evolveSample.time) / done) / 1000;
+            return seconds < 3 ? t.etaAlmostDone : t.etaLeft(seconds);
+        };
+
         const resetProgress = () => {
+            evolveSample = null;
+            el.progressSpinner.classList.add('hidden');
+            el.progressEta.textContent = '';
             el.progressPanel.classList.add('hidden');
             el.progressTitle.textContent = t.phaseDefault;
             el.progressDetail.textContent = t.preparing;
@@ -1121,6 +1158,8 @@
 
             el.progressPanel.classList.remove('hidden');
             el.progressTitle.textContent = phaseLabel;
+            el.progressSpinner.classList.toggle('hidden', phase !== 'initializing' && phase !== 'evolving');
+            el.progressEta.textContent = timeLeftText(progress, phase);
             if (phase === 'initializing') {
                 el.progressDetail.textContent = t.progressInitDetail(progress.current || 0, progress.total || 0);
                 el.evalPanel.classList.add('hidden');
