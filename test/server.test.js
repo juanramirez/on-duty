@@ -47,7 +47,7 @@ describe('the API needs a logged-in user', () => {
     beforeEach(() => start());
 
     it.each([
-        ['GET', '/api/config'], ['PUT', '/api/config'], ['GET', '/api/doctors'], ['GET', '/api/schedules?month=2026-12'],
+        ['GET', '/api/account/export'], ['DELETE', '/api/account'], ['GET', '/api/config'], ['PUT', '/api/config'], ['GET', '/api/doctors'], ['GET', '/api/schedules?month=2026-12'],
         ['POST', '/api/schedule-jobs'], ['GET', '/api/schedule-jobs/some-id'], ['POST', '/api/schedule-jobs/some-id/cancel']
     ])('%s %s answers 401 without a token', async (method, path) => {
         const response = await call(null, path, {method, body: method === 'GET' ? undefined : {}});
@@ -186,5 +186,55 @@ describe('server settings', () => {
         expect(serverSettings({FIREBASE_PROJECT_ID: 'p', HOST: '0.0.0.0', PORT: '8080', ALLOWED_ORIGINS: 'https://a.test, https://b.test'}))
             .toEqual({host: '0.0.0.0', port: 8080, projectId: 'p', allowedOrigins: ['https://a.test', 'https://b.test']});
         expect(serverSettings({FIREBASE_PROJECT_ID: 'p'}).allowedOrigins).toEqual([]);   // no origin is allowed until configured
+    });
+});
+
+describe('the data of a person', () => {
+    let backend;
+    beforeEach(async () => {
+        backend = createMemoryBackend();
+        await start({store: createUserConfigStore({backend, loadDefaults: async () => smallConfig([['dflt', 'Default Doctor'], ['dflt2', 'Default Two']])})});
+        await call('ann', '/api/config', {method: 'PUT', body: smallConfig([['zoe', 'Zoe'], ['zed', 'Zed']])});
+        await call('bob', '/api/config', {method: 'PUT', body: smallConfig([['max', 'Max'], ['eva', 'Eva']])});
+        backend.seedFolder('ann', {settings: {prefs: {lang: 'es'}}, schedules: [{id: 's1', month: '2026-12', schedule: []}]});
+        backend.seedFolder('bob', {settings: {prefs: {lang: 'en'}}, schedules: []});
+    });
+
+    it('hands over a copy of everything kept about them, and nothing about anybody else', async () => {
+        const response = await call('ann', '/api/account/export');
+        expect(response.status).toBe(200);
+        expect(response.headers.get('content-disposition')).toContain('attachment');
+        const data = await json(response);
+
+        expect(data.uid).toBe('ann');
+        expect(data.config.doctors.map(d => d.id)).toEqual(['zoe', 'zed']);
+        expect(data.settings).toEqual({prefs: {lang: 'es'}});
+        expect(data.schedules.map(item => item.id)).toEqual(['s1']);
+        expect(JSON.stringify(data)).not.toMatch(/"(max|eva|bob)"/);
+    });
+
+    it('erases everything about them, stops their calculations, and leaves everybody else alone', async () => {
+        const job = await json(await call('ann', '/api/schedule-jobs', {method: 'POST', body: {month: '2026-12'}}));
+        expect((await call('ann', `/api/schedule-jobs/${job.id}`)).status).toBe(200);
+
+        expect(await json(await call('ann', '/api/account', {method: 'DELETE'}))).toEqual({deleted: true});
+
+        expect((await call('ann', `/api/schedule-jobs/${job.id}`)).status).toBe(404);          // its calculation is gone
+        const after = await json(await call('ann', '/api/account/export'));
+        expect(after.config).toBeNull();
+        expect(after.settings).toEqual({});
+        expect(after.schedules).toEqual([]);
+        expect((await json(await call('ann', '/api/config'))).doctors.map(d => d.id)).toEqual(['dflt', 'dflt2']);   // back to the defaults
+
+        const bob = await json(await call('bob', '/api/account/export'));
+        expect(bob.config.doctors.map(d => d.id)).toEqual(['max', 'eva']);
+        expect(bob.settings).toEqual({prefs: {lang: 'en'}});
+    });
+
+    it('is not offered where nothing is per person (local mode)', async () => {
+        await new Promise(resolve => server.close(resolve));
+        await start({auth: {authenticate: async () => ({uid: 'local'})}, store: {get: async () => ({}), save: async (_uid, config) => config}});
+        expect((await call('local', '/api/account/export')).status).not.toBe(200);
+        expect((await call('local', '/api/account', {method: 'DELETE'})).status).not.toBe(200);
     });
 });

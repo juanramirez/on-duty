@@ -66,10 +66,18 @@ describe('Firestore backend', () => {
             docs,
             collection: (name) => ({
                 doc: (id) => ({
+                    path: `${name}/${id}`,
                     get: async () => ({exists: docs.has(`${name}/${id}`), data: () => docs.get(`${name}/${id}`)}),
-                    set: async (data) => { docs.set(`${name}/${id}`, data); }
+                    set: async (data) => { docs.set(`${name}/${id}`, data); },
+                    delete: async () => { docs.delete(`${name}/${id}`); },
+                    // users/{uid}/settings and users/{uid}/schedules
+                    collection: (sub) => ({
+                        get: async () => ({docs: [...docs.entries()].filter(([path]) => path.startsWith(`${name}/${id}/${sub}/`))
+                            .map(([path, data]) => ({id: path.split('/').pop(), data: () => data}))})
+                    })
                 })
-            })
+            }),
+            recursiveDelete: async (ref) => { for (const path of [...docs.keys()]) if (path.startsWith(`${ref.path}/`) || path === ref.path) docs.delete(path); }
         };
     };
 
@@ -82,5 +90,25 @@ describe('Firestore backend', () => {
         expect(client.docs.get('userConfigs/uid-123').updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
         expect(ids(await store.get('uid-123'))).toEqual(['zoe', 'zed']);
         expect(ids(await store.get('uid-456'))).toEqual(['ann', 'bob']);
+    });
+
+    it('exports and erases everything about a person: their configuration and their folder users/{uid}, and nobody else\'s', async () => {
+        const client = fakeFirestore();
+        const store = createUserConfigStore({backend: createFirestoreBackend({client}), loadDefaults: async () => defaults});
+        await store.save('uid-1', smallConfig([['zoe', 'Zoe'], ['zed', 'Zed']]));
+        await store.save('uid-2', smallConfig([['max', 'Max'], ['eva', 'Eva']]));
+        const stamp = {toDate: () => new Date('2026-11-21T10:00:00Z')};
+        client.docs.set('users/uid-1/settings/prefs', {lang: 'es'});
+        client.docs.set('users/uid-1/schedules/s1', {month: '2026-12', generatedAt: stamp});
+        client.docs.set('users/uid-2/schedules/s9', {month: '2026-12'});
+
+        const data = await store.exportData('uid-1');
+        expect(ids(data.config)).toEqual(['zoe', 'zed']);
+        expect(data.settings).toEqual({prefs: {lang: 'es'}});
+        expect(data.schedules).toEqual([{id: 's1', month: '2026-12', generatedAt: '2026-11-21T10:00:00.000Z'}]);   // timestamps as text
+
+        await store.deleteData('uid-1');
+        expect([...client.docs.keys()].sort()).toEqual(['userConfigs/uid-2', 'users/uid-2/schedules/s9']);
+        expect((await store.exportData('uid-1')).config).toBeNull();
     });
 });
