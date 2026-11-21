@@ -6,8 +6,10 @@ and checked locally (`docker build -t on-duty .`): without `FIREBASE_PROJECT_ID`
 ## What runs where
 
 - One container (`Dockerfile`) serves the API **and** the webapp (`web/index.html`).
-- Configurations of the users are kept in Firestore (`userConfigs/{uid}`), written only by the server. Browsers never read it:
-  `firestore.rules` denies everything.
+- Firestore holds two things, with different owners (`firestore.rules`):
+  - `userConfigs/{uid}`: the configuration of each user, written only by the server. Browsers never touch it.
+  - `users/{uid}/settings` and `users/{uid}/schedules`: preferences and the history of calculated schedules, which the webapp
+    reads and writes itself, each person only in their own folder.
 - Jobs live in the memory of the server and each one runs in its own process for minutes. Therefore:
   - **exactly one instance** (`max-instances=1`); a second one would not know the jobs of the first;
   - **CPU always allocated** (a job keeps computing between requests), so on Cloud Run: `--no-cpu-throttling`;
