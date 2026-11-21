@@ -4,6 +4,10 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from '../lib/server.js';
+import {createUserConfigStore} from '../lib/user-config-store.js';
+import {createMemoryBackend} from '../lib/stores/memory.js';
+import {AuthError} from '../lib/auth.js';
+import {smallConfig} from './helpers.js';
 
 // The snap Chromium can only write to non-hidden folders of the home, hence the profile name.
 // The webapp in a real browser (headless Chromium driven over the DevTools protocol). Skipped where there is no Chromium.
@@ -39,9 +43,9 @@ describeIfBrowser('the webapp in a browser', () => {
         throw new Error(`Timed out waiting for ${what}; ${expression}`);
     };
 
-    const open = async (workerFile) => {
+    const open = async (options = {}) => {
         if (server) await new Promise(resolve => server.close(resolve));
-        server = createServer({workerFile});
+        server = createServer(options);
         await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
         base = `http://127.0.0.1:${server.address().port}`;
         await send('Page.navigate', {url: base});
@@ -101,7 +105,7 @@ describeIfBrowser('the webapp in a browser', () => {
     }, 120000);
 
     it('shows a spinner and the time left while it calculates, and hides the spinner when it stops', async () => {
-        await open(SLOW_WORKER);
+        await open({workerFile: SLOW_WORKER});
         await evaluate(`document.querySelector('#generate-button').click()`);
         try {
             await waitUntil(`!document.querySelector('#progress-panel').classList.contains('hidden')`, 'the progress panel');
@@ -121,4 +125,46 @@ describeIfBrowser('the webapp in a browser', () => {
             await evaluate(`document.querySelector('#stop-button').click()`).catch(() => {});
         }
     }, 120000);
+
+    // The server with log-in (tokens are "token-<uid>") and a person whose sign-in is stood in for: Firebase itself cannot run here
+    describe('the data of the person who is signed in', () => {
+        let backend;
+        const signedIn = async () => {
+            backend = createMemoryBackend();
+            const auth = {authenticate: async (req) => {
+                const match = String(req.headers.authorization ?? '').match(/^Bearer token-(\w+)$/);
+                if (!match) throw new AuthError('Authentication required');
+                return {uid: match[1]};
+            }};
+            const store = createUserConfigStore({backend, loadDefaults: async () => smallConfig([['dflt', 'Default'], ['dflt2', 'Default Two']])});
+            await store.save('ann', smallConfig([['zoe', 'Zoe'], ['zed', 'Zed']]));
+            backend.seedFolder('ann', {settings: {prefs: {lang: 'en'}}, schedules: [{id: 's1', month: '2026-12', schedule: []}]});
+            await open({auth, store});
+            await evaluate(`currentUser = {getIdToken: async () => 'token-ann', delete: async () => { window.accountDeleted = true; }};
+                window.confirm = () => true;
+                window.blobs = []; URL.createObjectURL = (blob) => { window.blobs.push(blob); return 'blob:test'; };
+                HTMLAnchorElement.prototype.click = function () { window.downloaded = this.download; };`);
+        };
+
+        it('can download a copy of it', async () => {
+            await signedIn();
+            await evaluate(`document.querySelector('#export-data-button').click()`);
+            await waitUntil(`window.downloaded`, 'the download');
+
+            expect(await evaluate(`window.downloaded`)).toBe('on-duty-data.json');
+            const data = JSON.parse(await evaluate(`window.blobs[0].text()`));
+            expect(data.uid).toBe('ann');
+            expect(data.config.doctors.map(doctor => doctor.id)).toEqual(['zoe', 'zed']);
+            expect(data.schedules.map(item => item.id)).toEqual(['s1']);
+        }, 120000);
+
+        it('can erase it, and then the account itself', async () => {
+            await signedIn();
+            await evaluate(`document.querySelector('#delete-account-button').click()`);
+            await waitUntil(`window.accountDeleted`, 'the account to be deleted');
+
+            const left = await backend.exportData('ann');
+            expect(left).toEqual({config: null, settings: {}, schedules: []});
+        }, 120000);
+    });
 });

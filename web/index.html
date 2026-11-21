@@ -93,7 +93,13 @@
                                     </select>
                                 </label>
                             </div>
-                            <div id="signout-container" class="hidden mt-3 border-t border-line pt-3">
+                            <div id="signout-container" class="hidden mt-3 grid gap-2 border-t border-line pt-3">
+                                <button id="export-data-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20">
+                                    <span id="label-export-data">Download my data</span>
+                                </button>
+                                <button id="delete-account-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-4 focus:ring-red-500/20">
+                                    <span id="label-delete-account">Delete my account and data</span>
+                                </button>
                                 <button id="signout-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-4 focus:ring-red-500/20">
                                     <span id="label-signout">Sign out</span>
                                 </button>
@@ -447,6 +453,10 @@
             userAvatar: document.querySelector('#user-avatar'),
             userInitials: document.querySelector('#user-initials'),
             userName: document.querySelector('#user-name'),
+            exportDataButton: document.querySelector('#export-data-button'),
+            deleteAccountButton: document.querySelector('#delete-account-button'),
+            labelExportData: document.querySelector('#label-export-data'),
+            labelDeleteAccount: document.querySelector('#label-delete-account'),
             signoutButton: document.querySelector('#signout-button'),
             historyPanel: document.querySelector('#history-panel'),
             historyList: document.querySelector('#history-list'),
@@ -649,6 +659,11 @@
                 emailSent: 'Check your email: we sent you a link to sign in.',
                 emailConfirm: 'Confirm your email to finish signing in',
                 signout: 'Sign out',
+                exportData: 'Download my data',
+                deleteAccount: 'Delete my account and data',
+                deleteConfirm: 'This erases your account, your configuration and your whole history of schedules, and it cannot be undone. Continue?',
+                deleteDone: 'Your data has been erased.',
+                deleteSignInAgain: 'Your data has been erased, but to delete the account itself you have to sign in again first. Sign in and delete it once more.',
                 history: 'Schedule history',
                 historyEmpty: 'No saved schedules yet.',
                 historyLoad: 'Load',
@@ -802,6 +817,11 @@
                 emailSent: 'Revisa tu correo: te hemos enviado un enlace para entrar.',
                 emailConfirm: 'Confirma tu correo para terminar de entrar',
                 signout: 'Cerrar sesión',
+                exportData: 'Descargar mis datos',
+                deleteAccount: 'Borrar mi cuenta y mis datos',
+                deleteConfirm: 'Esto borra tu cuenta, tu configuración y todo tu historial de calendarios, y no se puede deshacer. ¿Continuar?',
+                deleteDone: 'Tus datos se han borrado.',
+                deleteSignInAgain: 'Tus datos se han borrado, pero para borrar la cuenta en sí tienes que volver a iniciar sesión. Inicia sesión y bórrala otra vez.',
                 history: 'Historial de calendarios',
                 historyEmpty: 'Aún no hay calendarios guardados.',
                 historyLoad: 'Cargar',
@@ -902,6 +922,8 @@
         el.labelEmailInput.textContent = t.emailLabel;
         el.emailSend.textContent = t.emailSend;
         el.labelSignout.textContent = t.signout;
+        el.labelExportData.textContent = t.exportData;
+        el.labelDeleteAccount.textContent = t.deleteAccount;
         el.labelHistory.textContent = t.history;
         el.prefsModalTitle.textContent = t.preferencesSection;
         el.labelExpandPrefs.textContent = t.expandPreferences;
@@ -2106,6 +2128,38 @@
         });
 
         el.signoutButton.addEventListener('click', () => auth.signOut());
+
+        // The person's own data: a copy of it, and its erasure (the server erases what it keeps; then the account itself)
+        el.exportDataButton.addEventListener('click', async () => {
+            try {
+                const data = await request('/api/account/export');
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
+                link.download = 'on-duty-data.json';
+                link.click();
+                URL.revokeObjectURL(link.href);
+            } catch (err) {
+                showMessage({type: 'error', text: err.message});
+            }
+        });
+
+        el.deleteAccountButton.addEventListener('click', async () => {
+            if (!confirm(t.deleteConfirm)) return;
+            try {
+                await request('/api/account', {method: 'DELETE'});
+            } catch (err) {
+                showMessage({type: 'error', text: err.message});
+                return;
+            }
+            try {
+                await currentUser.delete();
+                showMessage({type: 'success', text: t.deleteDone});
+            } catch (err) {
+                // Firebase only deletes an account that signed in a moment ago
+                showMessage({type: 'error', text: err.code === 'auth/requires-recent-login' ? t.deleteSignInAgain : err.message});
+                await auth.signOut();
+            }
+        });
 
         // Signing in without a Google account: a link sent by email (Firebase "email link"; it has to be enabled in the Firebase console)
         const EMAIL_KEY = 'onDutyEmailForSignIn';
