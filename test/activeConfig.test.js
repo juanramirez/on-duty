@@ -48,4 +48,19 @@ describe('active configuration', () => {
         expect(seen.same).toBe(true);
         expect(seen.n).toBeGreaterThan(0);
     });
+
+    // Regression: a criterion without a weight (the default config has none for commonNotConsecutiveWeekdays, i.e. it is switched off)
+    // made every score NaN, so the algorithm could not tell a good schedule from a bad one
+    it('scores a schedule with a number even when some criteria have no weight', () => {
+        const script = `
+            import {fitness} from './lib/evaluators/index.js';
+            import {createSchedule} from './lib/schedule/random-factory.js';
+            const random = () => 0.5;
+            const schedule = createSchedule({monthTimestamp: Date.UTC(2026, 11, 1) / 1000, randomGenerator: {random}});
+            console.log(JSON.stringify({score: fitness({schedule})}));`;
+
+        for (const config of [null, smallConfig([['ann', 'Ann'], ['bob', 'Bob']])]) {
+            expect(Number.isFinite(inChildProcess(config, script).score)).toBe(true);
+        }
+    });
 });
