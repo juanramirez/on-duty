@@ -56,6 +56,17 @@
                         </svg>
                         <span id="label-signin">Sign in</span>
                     </button>
+                    <div id="email-signin" class="relative">
+                        <button id="email-signin-toggle" type="button" class="h-9 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20" aria-expanded="false" aria-controls="email-signin-panel">
+                            <span id="label-email-signin">Email link</span>
+                        </button>
+                        <form id="email-signin-panel" class="hidden absolute right-0 top-full z-20 mt-1 w-72 rounded-md border border-line bg-white p-3 shadow-lg">
+                            <label id="label-email-input" for="email-input" class="block text-sm font-semibold text-slate-700">Your email</label>
+                            <input id="email-input" type="email" required autocomplete="email" class="mt-1 h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20">
+                            <button id="email-send" type="submit" class="mt-2 w-full rounded-md bg-pine px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50">Send me a link</button>
+                            <p id="email-status" class="mt-2 text-xs text-slate-600" role="status"></p>
+                        </form>
+                    </div>
                     <div id="user-menu" class="hidden flex items-center gap-2">
                         <img id="user-avatar" class="h-8 w-8 shrink-0 rounded-full object-cover" src="" alt="">
                         <span id="user-initials" class="hidden h-8 w-8 shrink-0 rounded-full bg-pine flex items-center justify-center text-xs font-semibold text-white"></span>
@@ -433,6 +444,14 @@
             priceCross: document.querySelector('#price-cross'),
             priceBeta: document.querySelector('#price-beta'),
             signinButton: document.querySelector('#signin-button'),
+            emailSignin: document.querySelector('#email-signin'),
+            emailToggle: document.querySelector('#email-signin-toggle'),
+            emailPanel: document.querySelector('#email-signin-panel'),
+            emailInput: document.querySelector('#email-input'),
+            emailSend: document.querySelector('#email-send'),
+            emailStatus: document.querySelector('#email-status'),
+            labelEmailSignin: document.querySelector('#label-email-signin'),
+            labelEmailInput: document.querySelector('#label-email-input'),
             userMenu: document.querySelector('#user-menu'),
             userAvatar: document.querySelector('#user-avatar'),
             userInitials: document.querySelector('#user-initials'),
@@ -626,6 +645,11 @@
                 bestSoFar: 'Best so far',
                 configSaved: 'Configuration saved.',
                 signin: 'Sign in with Google',
+                emailSignin: 'Email link',
+                emailLabel: 'Your email',
+                emailSend: 'Send me a link',
+                emailSent: 'Check your email: we sent you a link to sign in.',
+                emailConfirm: 'Confirm your email to finish signing in',
                 signout: 'Sign out',
                 history: 'Schedule history',
                 historyEmpty: 'No saved schedules yet.',
@@ -767,6 +791,11 @@
                 bestSoFar: 'Mejor hasta ahora',
                 configSaved: 'Configuración guardada.',
                 signin: 'Entrar con Google',
+                emailSignin: 'Enlace por correo',
+                emailLabel: 'Tu correo',
+                emailSend: 'Envíame un enlace',
+                emailSent: 'Revisa tu correo: te hemos enviado un enlace para entrar.',
+                emailConfirm: 'Confirma tu correo para terminar de entrar',
                 signout: 'Cerrar sesión',
                 history: 'Historial de calendarios',
                 historyEmpty: 'Aún no hay calendarios guardados.',
@@ -864,6 +893,9 @@
         el.labelApi.textContent = t.labelApi;
         el.labelLanguage.textContent = t.labelLanguage;
         el.labelSignin.textContent = t.signin;
+        el.labelEmailSignin.textContent = t.emailSignin;
+        el.labelEmailInput.textContent = t.emailLabel;
+        el.emailSend.textContent = t.emailSend;
         el.labelSignout.textContent = t.signout;
         el.labelHistory.textContent = t.history;
         el.prefsModalTitle.textContent = t.preferencesSection;
@@ -2001,6 +2033,7 @@
         auth.onAuthStateChanged(async (user) => {
             currentUser = user;
             el.signinButton.classList.toggle('hidden', !!user);
+            el.emailSignin.classList.toggle('hidden', !!user);
             el.userMenu.classList.toggle('hidden', !user);
             el.signoutContainer.classList.toggle('hidden', !user);
 
@@ -2040,6 +2073,42 @@
         });
 
         el.signoutButton.addEventListener('click', () => auth.signOut());
+
+        // Signing in without a Google account: a link sent by email (Firebase "email link"; it has to be enabled in the Firebase console)
+        const EMAIL_KEY = 'onDutyEmailForSignIn';
+
+        el.emailToggle.addEventListener('click', () => {
+            const open = el.emailPanel.classList.toggle('hidden') === false;
+            el.emailToggle.setAttribute('aria-expanded', String(open));
+            if (open) el.emailInput.focus();
+        });
+
+        el.emailPanel.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            el.emailSend.disabled = true;
+            el.emailStatus.textContent = '';
+            try {
+                const email = el.emailInput.value.trim();
+                await auth.sendSignInLinkToEmail(email, {url: location.origin + location.pathname, handleCodeInApp: true});
+                localStorage.setItem(EMAIL_KEY, email);
+                el.emailStatus.textContent = t.emailSent;
+            } catch (err) {
+                el.emailStatus.textContent = err.message;
+            } finally {
+                el.emailSend.disabled = false;
+            }
+        });
+
+        // Back from the link in the email: finish signing in
+        if (auth.isSignInWithEmailLink(location.href)) {
+            const email = localStorage.getItem(EMAIL_KEY) || window.prompt(t.emailConfirm);
+            if (email) {
+                auth.signInWithEmailLink(email, location.href)
+                    .then(() => localStorage.removeItem(EMAIL_KEY))
+                    .catch(err => showMessage({type: 'error', text: err.message}))
+                    .finally(() => history.replaceState({}, '', location.pathname));
+            }
+        }
 
         el.historyList.addEventListener('click', async (e) => {
             const btn = e.target.closest('.load-history-btn');
