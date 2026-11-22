@@ -1,12 +1,13 @@
 # Fase 2: créditos, topes y límites (diseño para leer con calma)
 
 > **Estado: solo diseño. No hay código de la Fase 2.** Está escrito para que lo leas tranquilo y marques lo que no te cuadre. Al final
-> hay una lista corta de decisiones que necesito de ti. Fecha: 2026-11-21.
+> hay una lista corta de decisiones que necesito de ti. Fecha: 2026-11-21; revisado el 2026-11-22.
 
 ## 1. Lo que ya has decidido
 
 - Créditos que se pueden recargar; **cada ejecución cuesta créditos**.
-- Mientras sea beta: gratis (el precio se enseña tachado en rojo). Por ahora «gratis» significa créditos regalados, no dinero.
+- Mientras sea beta: **X créditos regalados y ya está**, sin precio tachado en créditos (revisado el 2026-11-22). Se usa el mecanismo
+  definitivo de saldo, así también se prueba el caso «me he quedado sin créditos», que con un tope diario no se ejercitaría.
 - **Si hay resultado, se cobra el cálculo completo**, aunque se cancele a medias con un resultado parcial.
 - **Se devuelve** solo si falla y no hay ningún resultado.
 
@@ -24,8 +25,25 @@ no la cito de memoria), mucho menos que los 3 € que la fórmula pide para ese 
 
 ## 3. Cómo funcionan los créditos
 
-**Unidad.** Propongo que **1 crédito = 1 €** y que el precio de una ejecución sea el de la fórmula actual (de 0,50 € a unos 10 €).
-Así el precio tachado de la beta ya es «el precio en créditos» y no hay que cambiar nada de la pantalla.
+**Unidad.** Propongo que **1 crédito = 1 €** y que el coste de una ejecución sea el de la fórmula actual. La pantalla enseña el coste
+en créditos; las cifras en euros no aparecen en la beta.
+
+**Escala (fórmula actual, nivel medio, calculada el 2026-11-22).** Tiempo de CPU a ~1 ms por evaluación, un núcleo:
+
+| Ejecución                                          | Evaluaciones | CPU aprox. | Coste en créditos |
+| -------------------------------------------------- | ------------ | ---------- | ----------------- |
+| Prueba (300 ind. × 2 islas × 100 gen., 10 médicos) | 60 mil       | 1 min      | 0,70              |
+| Rápida (500 × 2 × 200)                             | 200 mil      | 3 min      | 1,14              |
+| Normal (1000 × 3 × 500, 10 médicos, 8 criterios)   | 1,5 millones | 25 min     | 2,55              |
+| Referencia (idem con 12 criterios)                 | 1,5 millones | 25 min     | 3,00              |
+| Larga (1000 × 3 × 1000, 15 médicos, 31 días)       | 3 millones   | 50 min     | 4,39              |
+| Grande (2000 × 4 × 375, 30 médicos, 12 criterios)  | 3 millones   | 50 min     | 6,22              |
+
+Hay un mínimo de 0,50 por ejecución. En pantalla se redondea a un decimal.
+
+**Aviso de coherencia.** El tope de trabajo total de la sección 5 (3.000.000 evaluaciones) son ~50 minutos de CPU, y el tiempo máximo
+es de 30. Las ejecuciones «larga» y «grande» se cortarían a los 30 minutos y se cobraría lo hecho. O se baja el tope de trabajo a
+~1.500.000, o se sube el tiempo máximo, o se acepta ese corte. Está en las decisiones (7).
 
 **Estados de una ejecución.** Para que no se pueda gastar dos veces el mismo saldo ni quedarse sin devolución, el saldo se mueve en
 dos pasos y siempre dentro de una transacción de Firestore:
@@ -49,41 +67,45 @@ credits/{uid}/ledger/{jobId}   { type: 'grant' | 'job' | 'refund' | 'topup', amo
 El libro de movimientos es lo que permite explicar a una persona qué se le ha cobrado, y es lo que hay que borrar junto con el resto
 de sus datos (se añade a «borrar mi cuenta»).
 
-**Créditos de beta.** Al primer uso se regalan N créditos (propuesta: 30, unas 10 ejecuciones medianas). Sin recarga de verdad: un botón
-«pedir más» que te avisa a ti, o recarga manual desde el panel de administración. **El cobro con dinero real no entra en la Fase 2**
+**Créditos de beta.** Al primer uso se regalan **X créditos** (propuesta: **10**, es decir, unas 4 ejecuciones normales, o unas 9 rápidas.
+Alcanza para probar con calma y para hacer el cuadrante de varios meses, y a quien lo agote le sale el mensaje de «sin créditos»).
+Sin recarga de verdad: un botón «pedir más» que te avisa a ti, y tú concedes +5 a mano. Cuántas personas lo piden y cuándo es dato
+útil para fijar el precio. Es el espíritu de las invitaciones de la beta de Tuenti: un recurso finito que se reparte, no un precio
+tachado. (Más adelante, las invitaciones desde la lista de espera, Fase 3, podrían llevar créditos.) **El cobro con dinero real no entra en la Fase 2**
 (depende de lo que digan el asesor y el INSS; ver `docs/preguntas-asesor.es.md` en el repo de WordPress).
 
 ## 4. Qué cambia en la API
 
-| Llamada | Antes | Después |
-| --- | --- | --- |
-| `GET /api/credits` | no existe | `{balance, ledger: [últimos movimientos]}` |
-| `GET /api/quote?month=YYYY-MM` | no existe (el cliente calcula) | `{price, beta, balance, affordable}` con la **fórmula del servidor** |
-| `POST /api/schedule-jobs` | arranca | **402** si el saldo no llega; **409** si ya hay una ejecución en marcha de esa persona; **429** si el servidor está lleno; **400** si supera algún tope. Si va bien, reserva y arranca |
-| `POST .../cancel` | cancela | igual, y liquida (cobra o devuelve según haya resultado) |
+| Llamada                        | Antes                          | Después                                                                                                                                                                                |
+| ------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/credits`             | no existe                      | `{balance, ledger: [últimos movimientos]}`                                                                                                                                             |
+| `GET /api/quote?month=YYYY-MM` | no existe (el cliente calcula) | `{price, beta, balance, affordable}` con la **fórmula del servidor**                                                                                                                   |
+| `POST /api/schedule-jobs`      | arranca                        | **402** si el saldo no llega; **409** si ya hay una ejecución en marcha de esa persona; **429** si el servidor está lleno; **400** si supera algún tope. Si va bien, reserva y arranca |
+| `POST .../cancel`              | cancela                        | igual, y liquida (cobra o devuelve según haya resultado)                                                                                                                               |
 
 La fórmula se mueve de `web/index.html` a `lib/pricing.js` (una sola copia, probada); la pantalla pide el precio al servidor en lugar de calcularlo.
 
 ## 5. Topes y límites (lo que protege el servidor)
 
-| Qué | Propuesta | Motivo |
-| --- | --- | --- |
-| Ejecuciones a la vez por persona | **1** | Pediste esto; evita saturar con una sola cuenta |
-| Ejecuciones a la vez en todo el servidor | tantas como núcleos libres (p. ej. 2) y el resto 429 | Cada ejecución usa un proceso entero durante minutos |
-| Población por isla | ≤ 2.000 | Memoria y tiempo |
-| Islas | ≤ 4 | idem |
-| Generaciones | ≤ 1.000 | idem |
-| Médicos | ≤ 100 (ya está) | ya existe |
-| **Trabajo total** (población × islas × generaciones) | ≤ 3.000.000 | Es el tope que realmente acota el coste |
-| Tiempo máximo de una ejecución | 30 min, luego se cancela y se cobra lo hecho | Ninguna ejecución se queda colgada |
-| Ejecuciones por persona y hora | 10 | Evita ráfagas |
+| Qué                                                  | Propuesta                                            | Motivo                                               |
+| ---------------------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| Ejecuciones a la vez por persona                     | **1**                                                | Pediste esto; evita saturar con una sola cuenta      |
+| Ejecuciones a la vez en todo el servidor             | tantas como núcleos libres (p. ej. 2) y el resto 429 | Cada ejecución usa un proceso entero durante minutos |
+| Población por isla                                   | ≤ 2.000                                              | Memoria y tiempo                                     |
+| Islas                                                | ≤ 4                                                  | idem                                                 |
+| Generaciones                                         | ≤ 1.000                                              | idem                                                 |
+| Médicos                                              | ≤ 100 (ya está)                                      | ya existe                                            |
+| **Trabajo total** (población × islas × generaciones) | ≤ 3.000.000                                          | Es el tope que realmente acota el coste              |
+| Tiempo máximo de una ejecución                       | 30 min, luego se cancela y se cobra lo hecho         | Ninguna ejecución se queda colgada                   |
+| Ejecuciones por persona y hora                       | 10                                                   | Evita ráfagas                                        |
 
 Todos los valores son propuestas: el **tope de trabajo total** es el importante; el resto se puede ajustar mirando el uso real.
 
 ## 6. Cambios en la pantalla
 
 - El saldo junto al nombre de usuario («Créditos: 27»).
-- El precio estimado sigue donde está; en beta, tachado y con «Gratis durante la beta», y debajo «Se descontarán X créditos (beta: regalados)».
+- Junto al botón de calcular: «Esta ejecución cuesta 2,6 créditos». Sin precio en euros ni tachado en la beta; queda la etiqueta
+  general «Beta: créditos de regalo». Hoy la pantalla tacha el precio en euros: **esto cambia** (y con ello el test de navegador).
 - Mensajes claros para 402 («No te quedan créditos»), 409 («Ya tienes un cálculo en marcha») y 429 («El servicio está ocupado, prueba en unos minutos»).
 - Si se cancela, aviso de lo que se cobra: «Se ha cobrado el cálculo porque ya había un resultado».
 
@@ -97,11 +119,14 @@ Todos los valores son propuestas: el **tope de trabajo total** es el importante;
 ## 8. Lo que necesito que decidas
 
 1. **¿1 crédito = 1 €?** (Me parece lo más simple; si no, ¿qué relación?).
-2. **¿Cuántos créditos de regalo** al empezar? (Propuesta: 30.)
+2. **¿Cuántos créditos de regalo** al empezar? (Propuesta: 10, y +5 a mano a quien lo pida.)
 3. **¿Tope de trabajo total** de 3.000.000? ¿O prefieres uno más bajo mientras sea beta?
 4. **¿Una ejecución a la vez por persona** también para ti? (Para pruebas puede estorbar; puede haber una excepción de administrador.)
 5. **Tiempo máximo de 30 minutos**: ¿bien, o menos?
 6. ¿Quién puede **dar créditos a mano** (solo tú, desde el panel o la consola de Firebase)?
+7. **Tope de trabajo total frente a tiempo máximo** (ver el aviso de la sección 3): ¿bajo el tope a 1.500.000, subo el tiempo máximo
+   a 60 minutos, o acepto que las ejecuciones largas se corten a los 30? (Recomiendo bajar el tope: nadie debería pagar un cálculo
+   que sabemos que se va a cortar.)
 
 ## 9. Qué NO incluye
 
