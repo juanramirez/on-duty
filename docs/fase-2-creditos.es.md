@@ -9,7 +9,8 @@
 - Mientras sea beta: **X créditos regalados y ya está**, sin precio tachado en créditos (revisado el 2026-11-22). Se usa el mecanismo
   definitivo de saldo, así también se prueba el caso «me he quedado sin créditos», que con un tope diario no se ejercitaría.
 - **Si hay resultado, se cobra el cálculo completo**, aunque se cancele a medias con un resultado parcial.
-- **Se devuelve** solo si falla y no hay ningún resultado.
+- **Se devuelve** si falla y no hay ningún resultado.
+- **Si la búsqueda se detiene sola por estancamiento, no se cobra** (decidido el 2026-11-22; ver sección 3b).
 
 ## 2. Qué cuesta realmente una ejecución
 
@@ -50,12 +51,31 @@ dos pasos y siempre dentro de una transacción de Firestore:
 
 1. **Reserva** al arrancar: se descuenta el precio del saldo y se anota en el libro de movimientos como «reservado» (`jobId`).
 2. **Liquidación** al terminar:
-   - termina bien, o se cancela con al menos una generación calculada → el cobro queda firme;
+   - termina agotando las generaciones, o se cancela con al menos una generación calculada → el cobro queda firme;
+   - termina porque la búsqueda **se estancó** (`stopReason: 'stagnation'`) → se **devuelve** la reserva (sección 3b);
    - falla, o se cancela antes de que haya ningún resultado → se **devuelve** la reserva.
 3. Si el servidor se cae con ejecuciones en curso, al arrancar revisa las reservas que llevan más del tiempo máximo y las devuelve
    (no hay resultado que enseñar, porque los trabajos viven en memoria).
 
 **Idempotencia.** La liquidación se identifica por `jobId`; ejecutarla dos veces no cobra ni devuelve dos veces.
+
+**3b. Parada por estancamiento (ya implementada, `c798414`).** La búsqueda se detiene sola si la mejor puntuación no mejora más de
+`stagnationEpsilon` (0,0005) en `stagnationGenerations` (50) generaciones, y solo cuando las restricciones duras se cumplen. Está
+activada por defecto; con 0 generaciones se desactiva. Medido el 2026-11-22 con 12 médicos y 500 generaciones de límite:
+
+| | Sin parada anticipada | Con parada por estancamiento |
+| --- | --- | --- |
+| Generaciones | 501 | 57 |
+| Tiempo (un núcleo) | 28,8 min | 3,5 min |
+| Puntuación final | 99,0287 | 99,0282 |
+
+Se pierde 0,0005 puntos de los 0,034 que hay en juego (un 1,5 %) y se ahorra el 88 % del cálculo. Cada resultado dice por qué terminó
+(`stopReason`: `generation-limit`, `stagnation`, `stop-score` o `cancelled`), y eso es lo que usa la liquidación.
+
+**Consecuencia de la regla «si se estanca, no se cobra».** Es una decisión tuya. Quien más se beneficia es quien menos cálculo gasta, y
+es probable que **la mayoría de las ejecuciones se detengan por estancamiento**; entonces casi nunca se cobraría y el saldo apenas
+bajaría. Eso tiene dos efectos: los créditos de regalo duran mucho, y el caso «me he quedado sin créditos» casi no se ejercita. Si en
+la práctica resulta que casi nada se cobra, la alternativa es cobrar menos en vez de nada, en proporción a las generaciones hechas (decisión 8).
 
 **Datos (Firestore, solo el servidor; reglas de acceso denegadas a navegadores, como `userConfigs`).**
 
@@ -126,7 +146,11 @@ Todos los valores son propuestas: el **tope de trabajo total** es el importante;
 6. ¿Quién puede **dar créditos a mano** (solo tú, desde el panel o la consola de Firebase)?
 7. **Tope de trabajo total frente a tiempo máximo** (ver el aviso de la sección 3): ¿bajo el tope a 1.500.000, subo el tiempo máximo
    a 60 minutos, o acepto que las ejecuciones largas se corten a los 30? (Recomiendo bajar el tope: nadie debería pagar un cálculo
-   que sabemos que se va a cortar.)
+   que sabemos que se va a cortar. Con la parada por estancamiento el riesgo baja mucho, porque la mayoría de las ejecuciones terminan
+   en una fracción del tiempo, pero no desaparece.)
+8. **Regla de cobro cuando se estanca.** Ahora: no se cobra. Alternativa: cobrar en proporción a las generaciones realizadas (con un
+   mínimo de 0,50), que mantiene el saldo en movimiento y sigue premiando a quien termina antes. Revisar con datos reales de la beta.
+
 
 ## 9. Qué NO incluye
 
