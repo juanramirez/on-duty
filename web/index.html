@@ -728,7 +728,9 @@
                 paramDescriptions: {
                     populationSize: 'Number of candidate schedules in each generation.',
                     generationLimit: 'Maximum number of generations before stopping.',
-                    stopScore: 'Score (0–100) at which evolution stops early.',
+                    stopScore: 'Score at which evolution stops early. The best possible score depends on the weights (it is their sum), so it may never be reached.',
+                    stagnationGenerations: 'Stop early when the best score has not improved by the minimum improvement in this many generations (0 turns it off). It only stops once the hard constraints are met.',
+                    stagnationEpsilon: 'Minimum improvement of the best score that counts as progress.',
                     elitism: 'Top candidates carried unchanged to the next generation.',
                     mutationProbability: 'Probability (0–1) that a candidate is mutated.',
                     mutationAggresivity: 'Number of changes a single mutation introduces.',
@@ -886,7 +888,9 @@
                 paramDescriptions: {
                     populationSize: 'Número de calendarios candidatos en cada generación.',
                     generationLimit: 'Número máximo de generaciones antes de parar.',
-                    stopScore: 'Puntuación (0–100) a la que se detiene la evolución.',
+                    stopScore: 'Puntuación a la que se detiene la evolución. La mejor posible depende de los pesos (es su suma), así que puede no alcanzarse nunca.',
+                    stagnationGenerations: 'Se detiene antes si la mejor puntuación no ha mejorado el mínimo en este número de generaciones (0 lo desactiva). Solo se detiene cuando las restricciones duras se cumplen.',
+                    stagnationEpsilon: 'Mejora mínima de la mejor puntuación que cuenta como avance.',
                     elitism: 'Mejores candidatos que pasan sin cambios a la siguiente generación.',
                     mutationProbability: 'Probabilidad (0–1) de que un candidato mute.',
                     mutationAggresivity: 'Número de cambios que introduce una mutación.',
@@ -998,6 +1002,8 @@
             'populationSize',
             'generationLimit',
             'stopScore',
+            'stagnationGenerations',
+            'stagnationEpsilon',
             'elitism',
             'mutationProbability',
             'mutationAggresivity',
@@ -1364,7 +1370,7 @@
                 return `
                     <label class="grid gap-1 text-sm font-medium text-slate-700">
                         <span class="flex items-center gap-1">${name}${infoIcon(t.paramDescriptions?.[name])}</span>
-                        <input class="algorithm-field h-10 rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" data-name="${name}" type="number" step="0.001" value="${value ?? ''}">
+                        <input class="algorithm-field h-10 rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" data-name="${name}" type="number" step="any" value="${value ?? ''}">
                     </label>
                 `;
             }).join('');
