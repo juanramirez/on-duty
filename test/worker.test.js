@@ -35,4 +35,33 @@ describe('schedule worker', () => {
         expect(first.current).toBe(0);
         expect(first.total).toBeGreaterThan(0);
     }, 60000);
+
+    // With a limit of 200 generations and a score that cannot improve by 1000 points, the run has to end by itself after the window
+    it('stops by itself when the best score stagnates, and says why', async () => {
+        const config = smallConfig([['ann', 'Ann'], ['bob', 'Bob']]);
+        config.algorithm = {...config.algorithm, generationLimit: 200, stagnationGenerations: 3, stagnationEpsilon: 1000};
+        const worker = fork(WORKER, [], {stdio: ['ignore', 'ignore', 'ignore', 'ipc'], env: {...process.env, ONDUTY_CONFIG_JSON: JSON.stringify(config)}});
+        let outcome;
+        worker.on('message', message => message.type === 'completed' && (outcome = message.result));
+        const exited = new Promise(resolve => worker.on('exit', resolve));
+        worker.send({type: 'start', monthTimestamp: Math.floor(Date.UTC(2026, 11, 1) / 1000)});
+        await exited;
+
+        expect(outcome.stopReason).toBe('stagnation');
+        expect(outcome.generation).toBeLessThan(10);
+    }, 60000);
+
+    it('with the stagnation stop turned off, runs to the generation limit', async () => {
+        const config = smallConfig([['ann', 'Ann'], ['bob', 'Bob']]);
+        config.algorithm = {...config.algorithm, generationLimit: 6, stagnationGenerations: 0};
+        const worker = fork(WORKER, [], {stdio: ['ignore', 'ignore', 'ignore', 'ipc'], env: {...process.env, ONDUTY_CONFIG_JSON: JSON.stringify(config)}});
+        let outcome;
+        worker.on('message', message => message.type === 'completed' && (outcome = message.result));
+        const exited = new Promise(resolve => worker.on('exit', resolve));
+        worker.send({type: 'start', monthTimestamp: Math.floor(Date.UTC(2026, 11, 1) / 1000)});
+        await exited;
+
+        expect(outcome.stopReason).toBe('generation-limit');
+        expect(outcome.generation).toBeGreaterThanOrEqual(6);
+    }, 60000);
 });
