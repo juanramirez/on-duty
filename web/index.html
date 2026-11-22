@@ -330,6 +330,7 @@
                     <div class="rounded-md border border-line bg-white p-4">
                         <p id="label-score" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Score</p>
                         <p id="score-value" class="mt-2 text-2xl font-semibold text-ink">-</p>
+                        <p id="score-detail" class="mt-1 text-xs text-slate-500"></p>
                     </div>
                     <div class="rounded-md border border-line bg-white p-4">
                         <p id="label-mean" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Mean</p>
@@ -396,6 +397,7 @@
             evalDetail: document.querySelector('#eval-detail'),
             evalBar: document.querySelector('#eval-bar'),
             score: document.querySelector('#score-value'),
+            scoreDetail: document.querySelector('#score-detail'),
             mean: document.querySelector('#mean-value'),
             generation: document.querySelector('#generation-value'),
             chartPanel: document.querySelector('#chart-panel'),
@@ -547,6 +549,8 @@
                 score: payload.score ?? null,
                 mean: payload.mean ?? null,
                 generation: payload.generation ?? null,
+                hardConstraintsMet: payload.hardConstraintsMet ?? null,
+                quality: payload.quality ?? null,
                 schedule: payload.schedule
             });
             await loadHistory();
@@ -623,6 +627,9 @@
                 betaFreeLabel: 'Free during the beta',
                 signInRequired: 'Sign in with Google to use On-duty.',
                 labelScore: 'Score',
+                hardMet: 'Hard constraints met',
+                hardBroken: 'Hard constraints NOT met',
+                quality: (percent) => `Distribution quality ${percent}`,
                 labelMean: 'Mean',
                 labelGeneration: 'Generation',
                 labelSchedule: 'Schedule',
@@ -783,6 +790,9 @@
                 betaFreeLabel: 'Gratis durante la beta',
                 signInRequired: 'Inicia sesión con Google para usar On-duty.',
                 labelScore: 'Puntuación',
+                hardMet: 'Restricciones duras cumplidas',
+                hardBroken: 'Restricciones duras NO cumplidas',
+                quality: (percent) => `Calidad del reparto ${percent}`,
                 labelMean: 'Media',
                 labelGeneration: 'Generación',
                 labelSchedule: 'Calendario',
@@ -1201,7 +1211,7 @@
             el.progressBar.style.width = `${percent}%`;
 
             if (typeof progress.bestScore === 'number') {
-                el.score.textContent = progress.bestScore.toFixed(2);
+                el.score.textContent = progress.bestScore.toFixed(4);
             }
             if (typeof progress.mean === 'number') {
                 el.mean.textContent = progress.mean.toFixed(2);
@@ -1621,11 +1631,21 @@
             return colors[Math.max(0, ids.indexOf(doctorId)) % colors.length];
         };
 
+        // What the score alone does not say: are the hard constraints met and, if so, how good is the distribution (older saved results have neither)
+        const scoreDetailText = (payload) => {
+            if (typeof payload.hardConstraintsMet !== 'boolean') return '';
+            if (!payload.hardConstraintsMet) return t.hardBroken;
+            const percent = typeof payload.quality === 'number' ? ` · ${t.quality(new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 1}).format(payload.quality))}` : '';
+            return t.hardMet + percent;
+        };
+
         const renderSchedule = (payload, provisional = false) => {
             el.labelSchedule.textContent = provisional ? t.bestSoFar : t.labelSchedule;
             const schedule = payload.schedule || [];
 
-            el.score.textContent = payload.score === null ? '-' : Number(payload.score).toFixed(2);
+            // Four decimals: the soft criteria move the score in the third and fourth, and at two they look stuck
+            el.score.textContent = payload.score === null ? '-' : Number(payload.score).toFixed(4);
+            el.scoreDetail.textContent = scoreDetailText(payload);
             el.mean.textContent = payload.mean === null ? '-' : Number(payload.mean).toFixed(2);
             if (!provisional) el.generation.textContent = payload.generation ?? '-';
             el.scheduleCount.textContent = t.duties(schedule.length);

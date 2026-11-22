@@ -11,10 +11,12 @@ describe('schedule worker', () => {
         const messages = [];
         worker.on('message', message => messages.push(message.type));
         const exited = new Promise(resolve => worker.on('exit', code => resolve(code)));
-        const timeout = new Promise(resolve => setTimeout(() => resolve('still running'), 45000));
+        let timer;
+        const timeout = new Promise(resolve => { timer = setTimeout(() => resolve('still running'), 45000); });
         worker.send({type: 'start', monthTimestamp: Math.floor(Date.UTC(2026, 11, 1) / 1000)});
 
         const outcome = await Promise.race([exited, timeout]);
+        clearTimeout(timer);
         worker.kill();
 
         expect(messages.at(-1)).toBe('completed');
@@ -49,6 +51,10 @@ describe('schedule worker', () => {
 
         expect(outcome.stopReason).toBe('stagnation');
         expect(outcome.generation).toBeLessThan(10);
+        // The outcome also says what the score cannot: the hard constraints (none in this tiny configuration) and the quality of the rest
+        expect(outcome.hardConstraintsMet).toBe(true);
+        expect(outcome.quality).toBeGreaterThanOrEqual(0);
+        expect(outcome.quality).toBeLessThanOrEqual(1);
     }, 60000);
 
     it('with the stagnation stop turned off, runs to the generation limit', async () => {

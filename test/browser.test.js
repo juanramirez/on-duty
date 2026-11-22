@@ -104,6 +104,20 @@ describeIfBrowser('the webapp in a browser', () => {
         expect(price).toEqual({crossed: true, cross: true, note: 'Free during the beta'});
     }, 120000);
 
+    // The score is ~99.03 for nearly every schedule (the hard constraints own 99 of it), so the page also says whether they are met and how good the rest is
+    it('shows the score with four decimals, whether the hard constraints are met and the quality of the distribution', async () => {
+        await open({workerFile: SLOW_WORKER});
+        await evaluate(`document.querySelector('#generate-button').click()`);
+        try {
+            await waitUntil(`document.querySelector('#score-value').textContent !== '-'`, 'the score', 40000);
+
+            expect(await evaluate(`document.querySelector('#score-value').textContent`)).toBe('99.0285');
+            expect(await evaluate(`document.querySelector('#score-detail').textContent`)).toBe('Hard constraints met · Distribution quality 83.8%');
+        } finally {
+            await evaluate(`document.querySelector('#stop-button').click()`).catch(() => {});
+        }
+    }, 120000);
+
     it('shows a spinner and the time left while it calculates, and hides the spinner when it stops', async () => {
         await open({workerFile: SLOW_WORKER});
         await evaluate(`document.querySelector('#generate-button').click()`);
