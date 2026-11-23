@@ -8,10 +8,10 @@
 - Créditos que se pueden recargar; **cada ejecución cuesta créditos**.
 - Mientras sea beta: **X créditos regalados y ya está**, sin precio tachado en créditos (revisado el 2026-11-22). Se usa el mecanismo
   definitivo de saldo, así también se prueba el caso «me he quedado sin créditos», que con un tope diario no se ejercitaría.
-- **Si hay resultado, se cobra el cálculo completo**, aunque se cancele a medias con un resultado parcial.
+- **Pagas lo que se ha calculado** (decidido el 2026-11-23): si hay resultado, se cobra en proporción a las generaciones hechas, con un
+  mínimo de 1 crédito, tanto si agota el límite como si se cancela o se estanca.
 - **Se devuelve** si falla y no hay ningún resultado.
-- **Si la búsqueda se detiene sola por estancamiento, se cobra en proporción a las generaciones hechas, con un mínimo de 1 crédito**
-  (decidido el 2026-11-23; ver sección 3b). El mínimo es 1 y no 0,50 por redondear.
+- El mínimo es 1 crédito y no 0,50, por redondear. Una ejecución que falla sin resultado no se cobra (se devuelve la reserva).
 
 ## 2. Qué cuesta realmente una ejecución
 
@@ -52,10 +52,9 @@ dos pasos y siempre dentro de una transacción de Firestore:
 
 1. **Reserva** al arrancar: se descuenta el precio del saldo y se anota en el libro de movimientos como «reservado» (`jobId`).
 2. **Liquidación** al terminar:
-   - termina agotando las generaciones, o se cancela con al menos una generación calculada → el cobro queda firme;
-   - termina porque la búsqueda **se estancó** (`stopReason: 'stagnation'`) → se cobra `max(1, precio × generaciones hechas / límite de
+   - hay resultado (agotó las generaciones, se cancelaron o se estancó) → se cobra `max(1, precio × generaciones hechas / límite de
      generaciones)` y se **devuelve la diferencia** de la reserva (sección 3b);
-   - falla, o se cancela antes de que haya ningún resultado → se **devuelve** la reserva.
+   - falla, o se cancela antes de que haya ningún resultado → se **devuelve** toda la reserva.
 3. Si el servidor se cae con ejecuciones en curso, al arrancar revisa las reservas que llevan más del tiempo máximo y las devuelve
    (no hay resultado que enseñar, porque los trabajos viven en memoria).
 
@@ -74,7 +73,8 @@ activada por defecto; con 0 generaciones se desactiva. Medido el 2026-11-22 con 
 Se pierde 0,0005 puntos de los 0,034 que hay en juego (un 1,5 %) y se ahorra el 88 % del cálculo. Cada resultado dice por qué terminó
 (`stopReason`: `generation-limit`, `stagnation`, `stop-score` o `cancelled`), y eso es lo que usa la liquidación.
 
-**Regla de cobro cuando se estanca (decidida el 2026-11-23).** Se cobra `max(1, precio × generaciones hechas / límite de generaciones)`.
+**Regla de cobro: pagas lo que has calculado (decidida el 2026-11-23).** Vale para cualquier ejecución con resultado, sea cual sea
+el motivo de la parada (`stagnation`, `cancelled`, límite de tiempo o `generation-limit`). Se cobra `max(1, precio × generaciones hechas / límite de generaciones)`.
 El precio es el de la fórmula, calculado con el límite de generaciones configurado. Ejemplos con la ejecución de 12 médicos
 (3,04 créditos con las 500 generaciones):
 
@@ -82,15 +82,12 @@ El precio es el de la fórmula, calculado con el límite de generaciones configu
 | --- | --- | --- | --- |
 | Se estanca pronto (la medida) | 57 de 500 | 3,04 × 57 / 500 = 0,35 | **1,00** (el mínimo) |
 | Se estanca a mitad | 250 de 500 | 3,04 × 250 / 500 = 1,52 | **1,52** |
+| Cancelada a mano en la 10 | 10 de 500 | 3,04 × 10 / 500 = 0,06 | **1,00** (el mínimo) |
 | Agota el límite | 500 de 500 | precio completo | **3,04** |
 
 Con el mínimo de 1, casi todas las ejecuciones que se estancan pronto cuestan 1 crédito: el saldo se mueve (con 10 créditos de
 regalo, entre 3 y 10 ejecuciones según lo que tarden), se sigue premiando a quien termina antes y el caso «me he quedado sin créditos»
 se ejercita. El mínimo (1 en lugar de 0,50) es un parámetro fácil de cambiar.
-
-**Una incoherencia que queda.** Una ejecución **cancelada** a mano con resultado parcial sigue cobrándose entera (decisión del
-2026-11-21), mientras que una que se estanca se cobra proporcional. Cancelar a las 10 generaciones costaría el precio completo y
-estancarse a las 57 costaría 1 crédito. Está en la decisión 9.
 
 **Datos (Firestore, solo el servidor; reglas de acceso denegadas a navegadores, como `userConfigs`).**
 
@@ -116,7 +113,7 @@ tachado. (Más adelante, las invitaciones desde la lista de espera, Fase 3, podr
 | `GET /api/credits`             | no existe                      | `{balance, ledger: [últimos movimientos]}`                                                                                                                                             |
 | `GET /api/quote?month=YYYY-MM` | no existe (el cliente calcula) | `{price, beta, balance, affordable}` con la **fórmula del servidor**                                                                                                                   |
 | `POST /api/schedule-jobs`      | arranca                        | **402** si el saldo no llega; **409** si ya hay una ejecución en marcha de esa persona; **429** si el servidor está lleno; **400** si supera algún tope. Si va bien, reserva y arranca |
-| `POST .../cancel`              | cancela                        | igual, y liquida (cobra o devuelve según haya resultado)                                                                                                                               |
+| `POST .../cancel`              | cancela                        | igual, y liquida (cobra lo calculado, o devuelve si no hay resultado)                                                                                                                               |
 
 La fórmula se mueve de `web/index.html` a `lib/pricing.js` (una sola copia, probada); la pantalla pide el precio al servidor en lugar de calcularlo.
 
@@ -131,7 +128,7 @@ La fórmula se mueve de `web/index.html` a `lib/pricing.js` (una sola copia, pro
 | Generaciones                                         | ≤ 1.000                                              | idem                                                 |
 | Médicos                                              | ≤ 100 (ya está)                                      | ya existe                                            |
 | **Trabajo total** (población × islas × generaciones) | ≤ 3.000.000                                          | Es el tope que realmente acota el coste              |
-| Tiempo máximo de una ejecución                       | 30 min, luego se cancela y se cobra lo hecho         | Ninguna ejecución se queda colgada                   |
+| Tiempo máximo de una ejecución                       | 30 min, luego se cancela y se cobra lo hecho (proporcional)        | Ninguna ejecución se queda colgada                   |
 | Ejecuciones por persona y hora                       | 10                                                   | Evita ráfagas                                        |
 
 Todos los valores son propuestas: el **tope de trabajo total** es el importante; el resto se puede ajustar mirando el uso real.
@@ -142,13 +139,13 @@ Todos los valores son propuestas: el **tope de trabajo total** es el importante;
 - Junto al botón de calcular: «Esta ejecución cuesta 2,6 créditos». Sin precio en euros ni tachado en la beta; queda la etiqueta
   general «Beta: créditos de regalo». Hoy la pantalla tacha el precio en euros: **esto cambia** (y con ello el test de navegador).
 - Mensajes claros para 402 («No te quedan créditos»), 409 («Ya tienes un cálculo en marcha») y 429 («El servicio está ocupado, prueba en unos minutos»).
-- Si se cancela, aviso de lo que se cobra: «Se ha cobrado el cálculo porque ya había un resultado».
+- Si se cancela, aviso de lo que se cobra: «Se han cobrado 1,52 créditos por las 250 generaciones calculadas».
 
 ## 7. Cómo se probaría
 
 - `lib/pricing.js`: valores de la fórmula iguales a los de hoy (para no cambiar precios sin querer), mínimos por nivel y sublinealidad.
 - Créditos con almacén en memoria: reserva, cobro, devolución, no gastar dos veces con dos peticiones a la vez, liquidar dos veces no duplica.
-- Servidor: 402, 409, 429, topes (400), un fallo sin resultado devuelve, una cancelación con resultado cobra, un trabajo de otra persona no se ve.
+- Servidor: 402, 409, 429, topes (400), un fallo sin resultado devuelve, una cancelación con resultado cobra en proporción (con mínimo de 1), un estancamiento también, un trabajo de otra persona no se ve.
 - Navegador: saldo visible, precio tachado en beta, mensajes de error.
 
 ## 8. Lo que necesito que decidas
@@ -164,9 +161,7 @@ Todos los valores son propuestas: el **tope de trabajo total** es el importante;
    que sabemos que se va a cortar. Con la parada por estancamiento el riesgo baja mucho, porque la mayoría de las ejecuciones terminan
    en una fracción del tiempo, pero no desaparece.)
 8. ~~Regla de cobro cuando se estanca~~ **Decidido (2026-11-23):** proporcional a las generaciones hechas, mínimo 1 crédito.
-9. **¿Cobrar también en proporción las ejecuciones canceladas** con resultado parcial, en vez del precio completo? Recomiendo que sí
-   (misma fórmula, mínimo 1): es más coherente y más fácil de explicar («pagas lo que se ha calculado»), y evita que cancelar sea más
-   caro que estancarse.
+9. ~~Cobrar las canceladas~~ **Decidido (2026-11-23):** se cobran igual, en proporción a lo calculado, con mínimo de 1 crédito.
 
 ## 9. Qué NO incluye
 
