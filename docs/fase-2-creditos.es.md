@@ -10,7 +10,8 @@
   definitivo de saldo, así también se prueba el caso «me he quedado sin créditos», que con un tope diario no se ejercitaría.
 - **Si hay resultado, se cobra el cálculo completo**, aunque se cancele a medias con un resultado parcial.
 - **Se devuelve** si falla y no hay ningún resultado.
-- **Si la búsqueda se detiene sola por estancamiento, no se cobra** (decidido el 2026-11-22; ver sección 3b).
+- **Si la búsqueda se detiene sola por estancamiento, se cobra en proporción a las generaciones hechas, con un mínimo de 1 crédito**
+  (decidido el 2026-11-23; ver sección 3b). El mínimo es 1 y no 0,50 por redondear.
 
 ## 2. Qué cuesta realmente una ejecución
 
@@ -52,7 +53,8 @@ dos pasos y siempre dentro de una transacción de Firestore:
 1. **Reserva** al arrancar: se descuenta el precio del saldo y se anota en el libro de movimientos como «reservado» (`jobId`).
 2. **Liquidación** al terminar:
    - termina agotando las generaciones, o se cancela con al menos una generación calculada → el cobro queda firme;
-   - termina porque la búsqueda **se estancó** (`stopReason: 'stagnation'`) → se **devuelve** la reserva (sección 3b);
+   - termina porque la búsqueda **se estancó** (`stopReason: 'stagnation'`) → se cobra `max(1, precio × generaciones hechas / límite de
+     generaciones)` y se **devuelve la diferencia** de la reserva (sección 3b);
    - falla, o se cancela antes de que haya ningún resultado → se **devuelve** la reserva.
 3. Si el servidor se cae con ejecuciones en curso, al arrancar revisa las reservas que llevan más del tiempo máximo y las devuelve
    (no hay resultado que enseñar, porque los trabajos viven en memoria).
@@ -72,10 +74,23 @@ activada por defecto; con 0 generaciones se desactiva. Medido el 2026-11-22 con 
 Se pierde 0,0005 puntos de los 0,034 que hay en juego (un 1,5 %) y se ahorra el 88 % del cálculo. Cada resultado dice por qué terminó
 (`stopReason`: `generation-limit`, `stagnation`, `stop-score` o `cancelled`), y eso es lo que usa la liquidación.
 
-**Consecuencia de la regla «si se estanca, no se cobra».** Es una decisión tuya. Quien más se beneficia es quien menos cálculo gasta, y
-es probable que **la mayoría de las ejecuciones se detengan por estancamiento**; entonces casi nunca se cobraría y el saldo apenas
-bajaría. Eso tiene dos efectos: los créditos de regalo duran mucho, y el caso «me he quedado sin créditos» casi no se ejercita. Si en
-la práctica resulta que casi nada se cobra, la alternativa es cobrar menos en vez de nada, en proporción a las generaciones hechas (decisión 8).
+**Regla de cobro cuando se estanca (decidida el 2026-11-23).** Se cobra `max(1, precio × generaciones hechas / límite de generaciones)`.
+El precio es el de la fórmula, calculado con el límite de generaciones configurado. Ejemplos con la ejecución de 12 médicos
+(3,04 créditos con las 500 generaciones):
+
+| Ejecución | Generaciones | Cálculo | Se cobra |
+| --- | --- | --- | --- |
+| Se estanca pronto (la medida) | 57 de 500 | 3,04 × 57 / 500 = 0,35 | **1,00** (el mínimo) |
+| Se estanca a mitad | 250 de 500 | 3,04 × 250 / 500 = 1,52 | **1,52** |
+| Agota el límite | 500 de 500 | precio completo | **3,04** |
+
+Con el mínimo de 1, casi todas las ejecuciones que se estancan pronto cuestan 1 crédito: el saldo se mueve (con 10 créditos de
+regalo, entre 3 y 10 ejecuciones según lo que tarden), se sigue premiando a quien termina antes y el caso «me he quedado sin créditos»
+se ejercita. El mínimo (1 en lugar de 0,50) es un parámetro fácil de cambiar.
+
+**Una incoherencia que queda.** Una ejecución **cancelada** a mano con resultado parcial sigue cobrándose entera (decisión del
+2026-11-21), mientras que una que se estanca se cobra proporcional. Cancelar a las 10 generaciones costaría el precio completo y
+estancarse a las 57 costaría 1 crédito. Está en la decisión 9.
 
 **Datos (Firestore, solo el servidor; reglas de acceso denegadas a navegadores, como `userConfigs`).**
 
@@ -148,9 +163,10 @@ Todos los valores son propuestas: el **tope de trabajo total** es el importante;
    a 60 minutos, o acepto que las ejecuciones largas se corten a los 30? (Recomiendo bajar el tope: nadie debería pagar un cálculo
    que sabemos que se va a cortar. Con la parada por estancamiento el riesgo baja mucho, porque la mayoría de las ejecuciones terminan
    en una fracción del tiempo, pero no desaparece.)
-8. **Regla de cobro cuando se estanca.** Ahora: no se cobra. Alternativa: cobrar en proporción a las generaciones realizadas (con un
-   mínimo de 0,50), que mantiene el saldo en movimiento y sigue premiando a quien termina antes. Revisar con datos reales de la beta.
-
+8. ~~Regla de cobro cuando se estanca~~ **Decidido (2026-11-23):** proporcional a las generaciones hechas, mínimo 1 crédito.
+9. **¿Cobrar también en proporción las ejecuciones canceladas** con resultado parcial, en vez del precio completo? Recomiendo que sí
+   (misma fórmula, mínimo 1): es más coherente y más fácil de explicar («pagas lo que se ha calculado»), y evita que cancelar sea más
+   caro que estancarse.
 
 ## 9. Qué NO incluye
 
