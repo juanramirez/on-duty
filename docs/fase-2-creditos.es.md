@@ -141,12 +141,41 @@ Todos los valores son propuestas: el **tope de trabajo total** es el importante;
 - Mensajes claros para 402 («No te quedan créditos»), 409 («Ya tienes un cálculo en marcha») y 429 («El servicio está ocupado, prueba en unos minutos»).
 - Si se cancela, aviso de lo que se cobra: «Se han cobrado 1,52 créditos por las 250 generaciones calculadas».
 
+### 6b. Las reglas de cobro tienen que estar claras (requisito)
+
+La persona debe poder saber, **en cada momento**, qué se le cobrará y por qué. Cuatro sitios:
+
+1. **Antes de calcular**, junto al botón: «Esta ejecución cuesta **como máximo 3,0 créditos**. Pagas lo que se calcula: si se detiene
+   antes (porque no mejora o porque la cancelas) se cobra menos, con un mínimo de 1 crédito.» El máximo sale del servidor
+   (`GET /api/quote`), no del navegador.
+2. **Mientras calcula**, un contador vivo: «Llevas 57 de 500 generaciones: se cobrarían 1,0 créditos si se detuviera ahora.» Así
+   cancelar es una decisión con el coste a la vista.
+3. **Al terminar**, un recibo en una línea: «Se han cobrado 1,0 créditos: 57 de 500 generaciones (se detuvo porque ya no mejoraba;
+   mínimo 1). Si hubiera fallado sin resultado, no se cobraría.» Y la misma línea en el historial de movimientos.
+4. **Una página «Cómo se cobra»**, enlazada desde el botón de calcular y desde el saldo, con las reglas en lenguaje llano (borrador abajo).
+
+Borrador del texto de la página:
+
+> **Cómo se cobra**
+> - Cada ejecución reserva su precio máximo y, al terminar, **solo se cobra lo que se ha calculado**: el precio por la parte de
+>   generaciones realizadas sobre el límite que elegiste.
+> - **Mínimo: 1 crédito** por ejecución con resultado.
+> - Si la búsqueda **se detiene sola** porque ya no mejora, o **la cancelas**, pagas solo lo calculado. Lo que no se usa de la reserva
+>   se te devuelve.
+> - Si la ejecución **falla** y no hay ningún resultado, **no se cobra nada**.
+> - Puedes ver cada cobro, con su motivo, en «Mis movimientos».
+> - Durante la beta los créditos son un regalo y no se pueden comprar.
+
+Cuando haya cobro con dinero real, la información de precio y condiciones antes de pagar puede tener requisitos legales propios
+(consumo, IVA, desistimiento). Es una pregunta más para el asesor (`docs/preguntas-asesor.es.md` en el repo de WordPress); no la doy por
+resuelta aquí.
+
 ## 7. Cómo se probaría
 
 - `lib/pricing.js`: valores de la fórmula iguales a los de hoy (para no cambiar precios sin querer), mínimos por nivel y sublinealidad.
 - Créditos con almacén en memoria: reserva, cobro, devolución, no gastar dos veces con dos peticiones a la vez, liquidar dos veces no duplica.
 - Servidor: 402, 409, 429, topes (400), un fallo sin resultado devuelve, una cancelación con resultado cobra en proporción (con mínimo de 1), un estancamiento también, un trabajo de otra persona no se ve.
-- Navegador: saldo visible, precio tachado en beta, mensajes de error.
+- Navegador: saldo visible, el máximo y el mínimo antes de calcular, el contador vivo, el recibo al terminar, la página «Cómo se cobra», mensajes de error.
 
 ## 8. Lo que necesito que decidas
 
