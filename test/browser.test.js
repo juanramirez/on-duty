@@ -158,6 +158,21 @@ describeIfBrowser('the webapp in a browser', () => {
         }, 120000);
     });
 
+    // Two doctors can never meet the rule against consecutive duty days (a weekend and the Monday after need three): say so when saving
+    it('warns when it saves two doctors with the consecutive-days rule on', async () => {
+        const config = smallConfig([['zed', 'Zed Zane'], ['yan', 'Yan Young']]);
+        config.algorithm.hardConstraintKeys = ['commonNotConsecutiveWeekdays'];
+        await open({store: createUserConfigStore({backend: createMemoryBackend(), loadDefaults: async () => config})});
+        await waitUntil(`document.querySelector('.algorithm-field')`, 'the configuration form');
+
+        await evaluate(`(() => { const field = document.querySelector('.algorithm-field'); field.value = Number(field.value) + 1; field.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+        await waitUntil(`!document.querySelector('#save-config').disabled`, 'the save button');
+        await evaluate(`document.querySelector('#save-config').click()`);
+        await waitUntil(`/at least three different doctors/.test(document.querySelector('#message').textContent)`, 'the warning');
+
+        expect(await evaluate(`document.querySelector('#message').className`)).toContain('bg-amber-50');
+    }, 120000);
+
     it('shows a spinner and the time left while it calculates, and hides the spinner when it stops', async () => {
         await open({workerFile: SLOW_WORKER});
         await evaluate(`document.querySelector('#generate-button').click()`);

@@ -111,6 +111,16 @@ describe("each user's configuration", () => {
         expect(saved.version).toBe(config.version);
     });
 
+    it('saves a configuration with two doctors and the consecutive-days rule on, and warns that it can never be met', async () => {
+        const config = smallConfig([['ann', 'Ann'], ['bob', 'Bob']]);
+        config.algorithm.hardConstraintKeys = ['commonNotConsecutiveWeekdays'];
+        const saved = await json(await call('ann', '/api/config', {method: 'PUT', body: config}));
+
+        expect(saved.warnings).toEqual([{code: 'too-few-doctors-for-consecutive-rule', doctors: 2}]);
+        expect((await json(await call('ann', '/api/config'))).doctors).toHaveLength(2);
+        expect((await json(await call('ann', '/api/config'))).warnings).toBeUndefined();     // a warning is not part of what is kept
+    });
+
     it('answers 400 with the reasons when the configuration is invalid', async () => {
         const response = await call('ann', '/api/config', {method: 'PUT', body: {...smallConfig([['zoe', 'Zoe'], ['zed', 'Zed']]), offsets: {ghost: 1}}});
         expect(response.status).toBe(400);

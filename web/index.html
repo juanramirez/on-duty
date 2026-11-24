@@ -695,6 +695,7 @@
                 cancelPreferences: 'Cancel',
                 applyPreferences: 'Apply',
                 stoppedEarly: 'Stopped before the first schedule was evaluated.',
+                tooFewDoctors: (n) => `Saved, but with only ${n} doctors and the rule against consecutive duty days switched on, no month can meet the hard constraints: a weekend followed by a Monday needs at least three different doctors. Add a doctor or switch that rule off.`,
                 infeasibleTitle: 'The hard constraints cannot all be met',
                 infeasibleBody: (month) => `With this configuration no schedule for ${month} can meet every hard constraint. You can still calculate the closest one, but some hard constraint will be broken.`,
                 infeasibleNobody: (day) => `Nobody can be on duty on ${day}: no doctor is available that day.`,
@@ -865,6 +866,7 @@
                 cancelPreferences: 'Cancelar',
                 applyPreferences: 'Aplicar',
                 stoppedEarly: 'Detenido antes de evaluar el primer calendario.',
+                tooFewDoctors: (n) => `Guardado, pero con solo ${n} médicos y la regla de no hacer guardias en días seguidos activada, ningún mes puede cumplir las restricciones duras: un fin de semana seguido de un lunes necesita al menos tres médicos distintos. Añade un médico o desactiva esa regla.`,
                 infeasibleTitle: 'No se pueden cumplir todas las restricciones duras',
                 infeasibleBody: (month) => `Con esta configuración ningún calendario de ${month} puede cumplir todas las restricciones duras. Aun así puedes calcular el más cercano, pero alguna restricción dura quedará sin cumplir.`,
                 infeasibleNobody: (day) => `Nadie puede hacer guardia el ${day}: ningún médico está disponible ese día.`,
@@ -1264,7 +1266,9 @@
 
             const style = type === 'error'
                 ? 'border-red-200 bg-red-50 text-red-800'
-                : 'border-teal-200 bg-teal-50 text-teal-800';
+                : type === 'warning'
+                    ? 'border-amber-300 bg-amber-50 text-amber-900'
+                    : 'border-teal-200 bg-teal-50 text-teal-800';
 
             el.message.className = `mt-4 rounded-md border px-4 py-3 text-sm ${style}`;
             el.message.textContent = text;
@@ -2112,9 +2116,14 @@
                     method: 'PUT',
                     body: JSON.stringify(collectConfig())
                 });
+                const warnings = configState.warnings || [];
+                delete configState.warnings;
                 await saveSettingsToCloud();
                 renderConfig();
-                showMessage({type: 'success', text: t.configSaved});
+                const tooFew = warnings.find(warning => warning.code === 'too-few-doctors-for-consecutive-rule');
+                showMessage(tooFew
+                    ? {type: 'warning', text: t.tooFewDoctors(tooFew.doctors)}
+                    : {type: 'success', text: t.configSaved});
             } catch (err) {
                 showMessage({type: 'error', text: err.message});
             } finally {
