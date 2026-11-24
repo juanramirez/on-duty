@@ -133,6 +133,17 @@
 
         <section id="message" class="hidden mt-4 rounded-md border px-4 py-3 text-sm"></section>
 
+        <!-- The hard constraints cannot be met: say where, and let the person go ahead anyway -->
+        <section id="infeasible-panel" class="hidden mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-900" role="alert">
+            <h2 id="infeasible-title" class="text-base font-semibold"></h2>
+            <p id="infeasible-body" class="mt-1"></p>
+            <ul id="infeasible-details" class="mt-2 list-disc space-y-1 pl-5"></ul>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button id="generate-anyway-button" type="button" class="h-10 rounded-md bg-amber-700 px-4 text-sm font-semibold text-white hover:bg-amber-800 focus:outline-none focus:ring-4 focus:ring-amber-300"></button>
+                <button id="infeasible-close-button" type="button" class="h-10 rounded-md border border-amber-400 px-4 text-sm font-medium text-amber-900 hover:bg-amber-100 focus:outline-none focus:ring-4 focus:ring-amber-300"></button>
+            </div>
+        </section>
+
         <!-- Hard constraints modal -->
         <div id="hard-constraints-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             <div class="rounded-lg border border-line bg-white p-6 max-w-md shadow-lg">
@@ -386,6 +397,12 @@
             button: document.querySelector('#generate-button'),
             stopButton: document.querySelector('#stop-button'),
             message: document.querySelector('#message'),
+            infeasiblePanel: document.querySelector('#infeasible-panel'),
+            infeasibleTitle: document.querySelector('#infeasible-title'),
+            infeasibleBody: document.querySelector('#infeasible-body'),
+            infeasibleDetails: document.querySelector('#infeasible-details'),
+            generateAnyway: document.querySelector('#generate-anyway-button'),
+            infeasibleClose: document.querySelector('#infeasible-close-button'),
             progressPanel: document.querySelector('#progress-panel'),
             progressTitle: document.querySelector('#progress-title'),
             progressSpinner: document.querySelector('#progress-spinner'),
@@ -678,6 +695,13 @@
                 cancelPreferences: 'Cancel',
                 applyPreferences: 'Apply',
                 stoppedEarly: 'Stopped before the first schedule was evaluated.',
+                infeasibleTitle: 'The hard constraints cannot all be met',
+                infeasibleBody: (month) => `With this configuration no schedule for ${month} can meet every hard constraint. You can still calculate the closest one, but some hard constraint will be broken.`,
+                infeasibleNobody: (day) => `Nobody can be on duty on ${day}: no doctor is available that day.`,
+                infeasibleConflict: (day, available) => `Around ${day} the rules leave no way to avoid repeating a doctor on consecutive days. Doctors available: ${available}.`,
+                infeasibleOtherDays: (days) => `Days with nobody available: ${days}.`,
+                generateAnyway: 'Calculate anyway',
+                close: 'Close',
                 stoppedWithResult: (month) => `Stopped. Showing the best schedule found for ${month}.`,
                 generated: (month) => `Schedule generated for ${month}.`,
                 constraints: {
@@ -841,6 +865,13 @@
                 cancelPreferences: 'Cancelar',
                 applyPreferences: 'Aplicar',
                 stoppedEarly: 'Detenido antes de evaluar el primer calendario.',
+                infeasibleTitle: 'No se pueden cumplir todas las restricciones duras',
+                infeasibleBody: (month) => `Con esta configuración ningún calendario de ${month} puede cumplir todas las restricciones duras. Aun así puedes calcular el más cercano, pero alguna restricción dura quedará sin cumplir.`,
+                infeasibleNobody: (day) => `Nadie puede hacer guardia el ${day}: ningún médico está disponible ese día.`,
+                infeasibleConflict: (day, available) => `Alrededor del ${day} las reglas no dejan forma de evitar repetir médico en días seguidos. Médicos disponibles: ${available}.`,
+                infeasibleOtherDays: (days) => `Días sin nadie disponible: ${days}.`,
+                generateAnyway: 'Calcular de todos modos',
+                close: 'Cerrar',
                 stoppedWithResult: (month) => `Detenido. Mostrando el mejor calendario encontrado para ${month}.`,
                 generated: (month) => `Calendario generado para ${month}.`,
                 constraints: {
@@ -1253,7 +1284,7 @@
 
             if (!response.ok) {
                 const details = Array.isArray(payload.details) ? ` ${payload.details.join(' ')}` : '';
-                throw new Error(`${payload.error || 'Request failed'}.${details}`);
+                throw Object.assign(new Error(`${payload.error || 'Request failed'}.${details}`), {status: response.status, payload});
             }
 
             return payload;
@@ -1715,17 +1746,44 @@
             el.scheduleGrid.innerHTML = `<div class="grid grid-cols-7 border-t border-l border-line rounded-md overflow-hidden">${headerHtml}${cellsHtml}</div>`;
         };
 
-        el.form.addEventListener('submit', async (event) => {
-            event.preventDefault();
+        // Says where the hard constraints cannot be met (the server found out before calculating anything)
+        const showInfeasible = (feasibility, month) => {
+            const doctorName = (id) => configState?.doctors?.find(doctor => doctor.id === id)?.name || id;
+            const dayFmt = new Intl.DateTimeFormat(locale, {weekday: 'long', day: 'numeric', month: 'long'});
+            const shortFmt = new Intl.DateTimeFormat(locale, {weekday: 'short', day: 'numeric', month: 'short'});
+            const asDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+            const failure = feasibility.firstFailure;
+
+            el.infeasibleTitle.textContent = t.infeasibleTitle;
+            const [year, monthNumber] = month.split('-').map(Number);
+            el.infeasibleBody.textContent = t.infeasibleBody(new Intl.DateTimeFormat(locale, {month: 'long', year: 'numeric'}).format(new Date(year, monthNumber - 1, 1)));
+            const details = [];
+            if (failure.kind === 'nobody-available') {
+                details.push(t.infeasibleNobody(dayFmt.format(asDate(failure.date))));
+            } else {
+                const available = feasibility.days
+                    .map(day => `${shortFmt.format(asDate(day.date))}: ${day.available.map(doctorName).join(', ') || '-'}`).join('; ');
+                details.push(t.infeasibleConflict(dayFmt.format(asDate(failure.date)), available));
+            }
+            const others = (feasibility.emptyDays || []).filter(day => day.date !== failure.date);
+            if (others.length > 0) details.push(t.infeasibleOtherDays(others.map(day => shortFmt.format(asDate(day.date))).join(', ')));
+            el.infeasibleDetails.replaceChildren(...details.map(text => Object.assign(document.createElement('li'), {textContent: text})));
+            el.generateAnyway.textContent = t.generateAnyway;
+            el.infeasibleClose.textContent = t.close;
+            el.infeasiblePanel.classList.remove('hidden');
+        };
+
+        const runSchedule = async ({allowInfeasible = false} = {}) => {
             setBusy(true);
             showMessage({text: ''});
+            el.infeasiblePanel.classList.add('hidden');
             resetProgress();
             initChart();
 
             try {
                 const job = await request('/api/schedule-jobs', {
                     method: 'POST',
-                    body: JSON.stringify({month: getSelectedMonth()})
+                    body: JSON.stringify({month: getSelectedMonth(), ...(allowInfeasible ? {allowInfeasible: true} : {})})
                 });
                 activeJobId = job.id;
                 renderProgress(job);
@@ -1744,12 +1802,20 @@
                         : t.generated(payload.month)
                 });
             } catch (err) {
-                showMessage({type: 'error', text: err.message});
+                if (err.payload?.code === 'infeasible') showInfeasible(err.payload.feasibility, getSelectedMonth());
+                else showMessage({type: 'error', text: err.message});
             } finally {
                 activeJobId = null;
                 setBusy(false);
             }
+        };
+
+        el.form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            runSchedule();
         });
+        el.generateAnyway.addEventListener('click', () => runSchedule({allowInfeasible: true}));
+        el.infeasibleClose.addEventListener('click', () => el.infeasiblePanel.classList.add('hidden'));
 
         el.stopButton.addEventListener('click', async () => {
             if (!activeJobId) return;

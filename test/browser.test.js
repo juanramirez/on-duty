@@ -118,6 +118,46 @@ describeIfBrowser('the webapp in a browser', () => {
         }
     }, 120000);
 
+    // Nobody can do Wednesdays: the server knows before calculating, and the page says so and offers to go ahead anyway
+    describe('when the hard constraints cannot be met', () => {
+        const impossibleStore = () => {
+            const config = smallConfig([['zed', 'Zed Zane'], ['yan', 'Yan Young']]);
+            config.doctors.forEach(doctor => { doctor.notAvailableWeekdays = ['Wed']; });
+            config.algorithm.hardConstraintKeys = ['commonNotConsecutiveWeekdays', 'personalNotAvailableDates', 'personalNotAvailableWeekdays'];
+            return createUserConfigStore({backend: createMemoryBackend(), loadDefaults: async () => config});
+        };
+
+        it('warns where, without starting a calculation, and "Calculate anyway" starts it', async () => {
+            await open({workerFile: SLOW_WORKER, store: impossibleStore()});
+            await evaluate(`document.querySelector('#generate-button').click()`);
+            try {
+                await waitUntil(`!document.querySelector('#infeasible-panel').classList.contains('hidden')`, 'the warning');
+
+                expect(await evaluate(`document.querySelector('#infeasible-title').textContent`)).toBe('The hard constraints cannot all be met');
+                expect(await evaluate(`document.querySelector('#infeasible-details').textContent`)).toMatch(/Nobody can be on duty on .*Wednesday/);
+                expect(await evaluate(`document.querySelector('#generate-anyway-button').textContent`)).toBe('Calculate anyway');
+                // Nothing was started
+                expect(await evaluate(`document.querySelector('#progress-panel').classList.contains('hidden')`)).toBe(true);
+
+                await evaluate(`document.querySelector('#generate-anyway-button').click()`);
+                await waitUntil(`!document.querySelector('#progress-panel').classList.contains('hidden')`, 'the calculation to start');
+                expect(await evaluate(`document.querySelector('#infeasible-panel').classList.contains('hidden')`)).toBe(true);
+            } finally {
+                await evaluate(`document.querySelector('#stop-button').click()`).catch(() => {});
+            }
+        }, 120000);
+
+        it('can be closed without calculating', async () => {
+            await open({workerFile: SLOW_WORKER, store: impossibleStore()});
+            await evaluate(`document.querySelector('#generate-button').click()`);
+            await waitUntil(`!document.querySelector('#infeasible-panel').classList.contains('hidden')`, 'the warning');
+            await evaluate(`document.querySelector('#infeasible-close-button').click()`);
+
+            expect(await evaluate(`document.querySelector('#infeasible-panel').classList.contains('hidden')`)).toBe(true);
+            expect(await evaluate(`document.querySelector('#progress-panel').classList.contains('hidden')`)).toBe(true);
+        }, 120000);
+    });
+
     it('shows a spinner and the time left while it calculates, and hides the spinner when it stops', async () => {
         await open({workerFile: SLOW_WORKER});
         await evaluate(`document.querySelector('#generate-button').click()`);
