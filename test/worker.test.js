@@ -70,4 +70,28 @@ describe('schedule worker', () => {
         expect(outcome.stopReason).toBe('generation-limit');
         expect(outcome.generation).toBeGreaterThanOrEqual(6);
     }, 60000);
+
+    // Regression: when the islands exchange individuals the library scrambles each island's order, its elite is then not the best, and the
+    // best score of a generation could go down (by up to a whole point). The best score shown, and the schedule returned, are the best ever seen.
+    it('never reports a best score lower than one it already reported, and returns the best schedule it found', async () => {
+        const config = smallConfig([['ann', 'Ann'], ['bob', 'Bob'], ['cat', 'Cat'], ['dan', 'Dan']]);
+        config.algorithm = {
+            ...config.algorithm, populationSize: 40, generationLimit: 40, elitism: 0.05, stagnationGenerations: 0,
+            islandOptions: {islands: 3, migration: 0.25, epoch: 1}      // exchanging in every generation makes the old behaviour show up almost surely
+        };
+        const worker = fork(WORKER, [], {stdio: ['ignore', 'ignore', 'ignore', 'ipc'], env: {...process.env, ONDUTY_CONFIG_JSON: JSON.stringify(config)}});
+        const reported = [];
+        let outcome;
+        worker.on('message', message => {
+            if (message.type === 'progress' && typeof message.progress.bestScore === 'number') reported.push(message.progress.bestScore);
+            if (message.type === 'completed') outcome = message.result;
+        });
+        const exited = new Promise(resolve => worker.on('exit', resolve));
+        worker.send({type: 'start', monthTimestamp: Math.floor(Date.UTC(2026, 11, 1) / 1000)});
+        await exited;
+
+        expect(reported.length).toBeGreaterThan(30);
+        reported.forEach((score, i) => i > 0 && expect(score).toBeGreaterThanOrEqual(reported[i - 1]));
+        expect(outcome.score).toBe(Math.max(...reported));
+    }, 120000);
 });
