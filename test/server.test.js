@@ -156,6 +156,55 @@ describe('schedule jobs', () => {
         expect([...new Set(body.schedule.map(d => d.doctor.name))].sort()).toEqual(['Eli Evans', 'Eva Evans']);
     }, 60000);
 
+    describe('when the hard constraints cannot be met', () => {
+        // Nobody can do Wednesdays, whatever the calculation does
+        const impossible = () => {
+            const config = smallConfig([['zed', 'Zed Zane'], ['yan', 'Yan Young']]);
+            config.doctors.forEach(doctor => { doctor.notAvailableWeekdays = ['Wed']; });
+            config.algorithm.hardConstraintKeys = ['commonNotConsecutiveWeekdays', 'personalNotAvailableDates', 'personalNotAvailableWeekdays'];
+            return config;
+        };
+
+        beforeEach(() => call('cy', '/api/config', {method: 'PUT', body: impossible()}));
+
+        it('answers 422 and says where, instead of spending a calculation that cannot succeed', async () => {
+            const response = await call('cy', '/api/schedule-jobs', {method: 'POST', body: {month: '2026-12'}});
+            const body = await json(response);
+
+            expect(response.status).toBe(422);
+            expect(body.code).toBe('infeasible');
+            expect(body.feasibility.feasible).toBe(false);
+            expect(body.feasibility.firstFailure).toMatchObject({date: '2026-12-02', weekday: 'Wed', kind: 'nobody-available'});
+        });
+
+        it('calculates anyway when the person asks for it', async () => {
+            const response = await call('cy', '/api/schedule-jobs', {method: 'POST', body: {month: '2026-12', allowInfeasible: true}});
+
+            expect(response.status).toBe(202);
+            const job = await waitFor('cy', (await json(response)).id);
+            expect(job.status).toBe('completed');
+            expect(job.result.hardConstraintsMet).toBe(false);
+        }, 60000);
+
+        it('does the same on the synchronous endpoint', async () => {
+            const refused = await call('cy', '/api/schedules?month=2026-12');
+            expect(refused.status).toBe(422);
+
+            const forced = await call('cy', '/api/schedules', {method: 'POST', body: {month: '2026-12', allowInfeasible: true}});
+            expect(forced.status).toBe(200);
+        }, 60000);
+
+        it('does not get in the way of a configuration that can be met', async () => {
+            const config = smallConfig([['a', 'A'], ['b', 'B'], ['c', 'C']]);
+            config.algorithm.hardConstraintKeys = ['commonNotConsecutiveWeekdays', 'personalNotAvailableDates', 'personalNotAvailableWeekdays'];
+            await call('dee', '/api/config', {method: 'PUT', body: config});
+
+            const response = await call('dee', '/api/schedule-jobs', {method: 'POST', body: {month: '2026-12'}});
+            expect(response.status).toBe(202);
+            await waitFor('dee', (await json(response)).id);
+        }, 60000);
+    });
+
     it('rejects a month that is not YYYY-MM', async () => {
         expect((await call('ann', '/api/schedule-jobs', {method: 'POST', body: {month: 'soon'}})).status).toBe(400);
     });
