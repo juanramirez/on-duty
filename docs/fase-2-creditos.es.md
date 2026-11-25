@@ -73,6 +73,13 @@ activada por defecto; con 0 generaciones se desactiva. Medido el 2026-11-22 con 
 Se pierde 0,0005 puntos de los 0,034 que hay en juego (un 1,5 %) y se ahorra el 88 % del cálculo. Cada resultado dice por qué terminó
 (`stopReason`: `generation-limit`, `stagnation`, `stop-score` o `cancelled`), y eso es lo que usa la liquidación.
 
+**Revalidado el 2026-11-25 con la librería corregida** (la migración entre islas ya no rompe el elitismo): cuatro configuraciones
+inventadas (6, 12 y 20 médicos, y 12 muy restringidos), 200 generaciones sin parada y simulando la parada después. Con 50
+generaciones y 0,0005 la parada corta en las generaciones 111 a 142 en tres de los casos y no corta antes de 200 en el cuarto
+(sigue mejorando); cuando corta, pierde entre 0,012 y 0,022 puntos de calidad del reparto (entre 1 y 2 puntos de 100). Con 20
+generaciones corta demasiado pronto (pierde hasta 0,059) y con 75 casi nunca corta antes de 200. Se mantienen 50 y 0,0005. Son
+una sola ejecución por caso y datos inventados; repetir con cuadrantes reales.
+
 **Regla de cobro: pagas lo que has calculado (decidida el 2026-11-23).** Vale para cualquier ejecución con resultado, sea cual sea
 el motivo de la parada (`stagnation`, `cancelled`, límite de tiempo o `generation-limit`). Se cobra `max(1, precio × generaciones hechas / límite de generaciones)`.
 El precio es el de la fórmula, calculado con el límite de generaciones configurado. Ejemplos con la ejecución de 12 médicos
