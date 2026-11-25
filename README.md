@@ -1,7 +1,7 @@
-### <img src="https://juanramirez.github.io/assets/images/projects/doctorplan/logo-dark.png" alt="DoctorPlan" width="200"/>
+### <img src="https://juanramirez.github.io/assets/images/projects/doctorplan/logo-dark.png" alt="On-duty" width="200"/>
 
 # On-duty-organizer
-**On-duty-organizer** (a.k.a. "_DoctorPlan_") is an open-source on-duty schedule organizer for hospital services built with NodeJS. It was started in 2017 to reduce the time, energy and discussions that on-duty scheduling consumed in a paediatric hospital service. _DoctorPlan_ takes into account doctor preferences, availability constraints and fairness criteria to generate optimal on-duty schedules using [evolutionary algorithms](https://en.wikipedia.org/wiki/Evolutionary_algorithm).
+**On-duty-organizer** is an open-source on-duty schedule organizer for hospital services built with NodeJS. It was started in 2017 to reduce the time, energy and discussions that on-duty scheduling consumed in a paediatric hospital service. _DoctorPlan_ takes into account doctor preferences, availability constraints and fairness criteria to generate optimal on-duty schedules using [evolutionary algorithms](https://en.wikipedia.org/wiki/Evolutionary_algorithm).
 
 Theoretically, a similar approach could be used to organize on-duty days in any kind of professional service which requires someone to always be on-duty.
 
@@ -94,7 +94,7 @@ In the `config` directory you have several JS files. Example data is provided in
 
 ### General algorithm configuration (algorithm.js)
 
-_DoctorPlan_ uses the [Genetical](https://github.com/juanramirez/genetical) library. The algorithm parameters are documented in the [Genetical library documentation](https://github.com/rubenjgarcia/genetical#usage). The default values work well in general, but can be adjusted for your specific case.
+_On-duty_ uses the [Genetical](https://github.com/juanramirez/genetical) library. The algorithm parameters are documented in the [Genetical library documentation](https://github.com/rubenjgarcia/genetical#usage). The default values work well in general, but can be adjusted for your specific case.
 
 The `evaluatorWeights` object controls how much each scheduling criterion influences the final score. Each evaluator returns a value between 0 and 1, and the weights define their relative importance. See the comments in `algorithm.js` for a full explanation of each evaluator and its weight tier.
 
