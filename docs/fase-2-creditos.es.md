@@ -45,7 +45,7 @@ Hay un mínimo de 0,50 por ejecución. En pantalla se redondea a un decimal.
 
 **Aviso de coherencia.** El tope de trabajo total de la sección 5 (3.000.000 evaluaciones) son ~50 minutos de CPU, y el tiempo máximo
 es de 30. Las ejecuciones «larga» y «grande» se cortarían a los 30 minutos y se cobraría lo hecho. O se baja el tope de trabajo a
-~1.500.000, o se sube el tiempo máximo, o se acepta ese corte. Está en las decisiones (7).
+~1.500.000, o se sube el tiempo máximo, o se acepta ese corte. **Resuelto el 2026-11-27 (decisión 7): el tope baja a 1.500.000.** Las ejecuciones «larga» y «grande» de la tabla anterior quedan fuera del tope.
 
 **Estados de una ejecución.** Para que no se pueda gastar dos veces el mismo saldo ni quedarse sin devolución, el saldo se mueve en
 dos pasos y siempre dentro de una transacción de Firestore:
@@ -134,7 +134,7 @@ La fórmula se mueve de `web/index.html` a `lib/pricing.js` (una sola copia, pro
 | Islas                                                | ≤ 4                                                  | idem                                                 |
 | Generaciones                                         | ≤ 1.000                                              | idem                                                 |
 | Médicos                                              | ≤ 100 (ya está)                                      | ya existe                                            |
-| **Trabajo total** (población × islas × generaciones) | ≤ 3.000.000                                          | Es el tope que realmente acota el coste              |
+| **Trabajo total** (población × islas × generaciones) | ≤ 1.500.000 (decidido el 2026-11-27)                 | Es el tope que realmente acota el coste              |
 | Tiempo máximo de una ejecución                       | 30 min, luego se cancela y se cobra lo hecho (proporcional)        | Ninguna ejecución se queda colgada                   |
 | Ejecuciones por persona y hora                       | 10                                                   | Evita ráfagas                                        |
 
@@ -184,20 +184,22 @@ resuelta aquí.
 - Servidor: 402, 409, 429, topes (400), un fallo sin resultado devuelve, una cancelación con resultado cobra en proporción (con mínimo de 1), un estancamiento también, un trabajo de otra persona no se ve.
 - Navegador: saldo visible, el máximo y el mínimo antes de calcular, el contador vivo, el recibo al terminar, la página «Cómo se cobra», mensajes de error.
 
-## 8. Lo que necesito que decidas
+## 8. Decisiones
 
-1. **¿1 crédito = 1 €?** (Me parece lo más simple; si no, ¿qué relación?).
-2. **¿Cuántos créditos de regalo** al empezar? (Propuesta: 10, y +5 a mano a quien lo pida.)
-3. **¿Tope de trabajo total** de 3.000.000? ¿O prefieres uno más bajo mientras sea beta?
-4. **¿Una ejecución a la vez por persona** también para ti? (Para pruebas puede estorbar; puede haber una excepción de administrador.)
-5. **Tiempo máximo de 30 minutos**: ¿bien, o menos?
-6. ¿Quién puede **dar créditos a mano** (solo tú, desde el panel o la consola de Firebase)?
-7. **Tope de trabajo total frente a tiempo máximo** (ver el aviso de la sección 3): ¿bajo el tope a 1.500.000, subo el tiempo máximo
-   a 60 minutos, o acepto que las ejecuciones largas se corten a los 30? (Recomiendo bajar el tope: nadie debería pagar un cálculo
-   que sabemos que se va a cortar. Con la parada por estancamiento el riesgo baja mucho, porque la mayoría de las ejecuciones terminan
-   en una fracción del tiempo, pero no desaparece.)
+**Aceptadas el 2026-11-27**, con las propuestas de este documento:
+
+1. ~~¿1 crédito = 1 €?~~ **Decidido:** sí, 1 crédito = 1 €.
+2. ~~¿Cuántos créditos de regalo al empezar?~~ **Decidido:** 10, y +5 a mano a quien lo pida.
+3. ~~¿Tope de trabajo total?~~ **Decidido:** **1.500.000** mientras sea beta (antes se proponía 3.000.000).
+4. ~~¿Una ejecución a la vez por persona, también para ti?~~ **Decidido:** sí, una a la vez, con una excepción de administrador para las pruebas.
+5. ~~Tiempo máximo de una ejecución~~ **Decidido:** 30 minutos.
+6. ~~¿Quién puede dar créditos a mano?~~ **Decidido:** solo el dueño del servicio (desde la consola de Firebase o un panel de administración).
+7. ~~Tope de trabajo total frente a tiempo máximo~~ **Decidido:** se **baja el tope a 1.500.000** (ver el aviso de la sección 3): nadie paga un cálculo que se sabe que se va a cortar.
 8. ~~Regla de cobro cuando se estanca~~ **Decidido (2026-11-23):** proporcional a las generaciones hechas, mínimo 1 crédito.
 9. ~~Cobrar las canceladas~~ **Decidido (2026-11-23):** se cobran igual, en proporción a lo calculado, con mínimo de 1 crédito.
+
+Pendiente: llevar estos valores al código (Fase 2 todavía no está programada) y revisar los precios de las tablas de la sección 2
+con el tope nuevo.
 
 ## 9. Qué NO incluye
 
