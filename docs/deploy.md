@@ -56,7 +56,7 @@ Credentials for Firestore come from the service account of the runtime (Applicat
 ## On Fly.io (alternative to Cloud Run)
 
 The same container runs on Fly.io; Firestore and the log-in stay on Google (Firebase project `doctorplan-9fb88`). `fly.toml` is in the repo:
-one machine in Madrid (`mad`), 1 GB, **never stopped** (`auto_stop_machines = "off"`, `min_machines_running = 1`), because a job keeps
+one machine in Paris (`cdg`; Fly no longer provisions Madrid), 1 GB, **never stopped** (`auto_stop_machines = "off"`, `min_machines_running = 1`), because a job keeps
 computing for minutes between requests and its state lives in the memory of the server. The app name `on-duty-service` must be free on Fly
 (names are global): change it in `fly.toml` if it is not.
 
