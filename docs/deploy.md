@@ -53,6 +53,34 @@ Credentials for Firestore come from the service account of the runtime (Applicat
 6. Map the subdomain (`on-duty.juan-ramirez.es`) to the service and add the DNS record at the DNS provider.
 7. Check it from outside: `GET /` is 200, `GET /api/config` without a token is 401, and a log-in with a test account works end to end.
 
+## On Fly.io (alternative to Cloud Run)
+
+The same container runs on Fly.io; Firestore and the log-in stay on Google (Firebase project `doctorplan-9fb88`). `fly.toml` is in the repo:
+one machine in Madrid (`mad`), 1 GB, **never stopped** (`auto_stop_machines = "off"`, `min_machines_running = 1`), because a job keeps
+computing for minutes between requests and its state lives in the memory of the server. The app name `on-duty-service` must be free on Fly
+(names are global): change it in `fly.toml` if it is not.
+
+Differences with Cloud Run:
+
+- No machine credentials: Firestore needs a **service account key**, given as the secret `GOOGLE_CREDENTIALS_JSON` (the whole JSON). The server
+  stops at start if it is missing, broken or not a service account key (`firestoreOptions`, with tests). Never commit the key.
+- Steps 1 and 2 of the list above are only needed for Firestore (enable `firestore.googleapis.com`); there is no Cloud Run, no Artifact Registry.
+
+Steps (the Firebase ones are done in the console, by the owner of the project):
+
+1. Firebase/Google Cloud console, project `doctorplan-9fb88`: create the Firestore database (native mode, `europe-southwest1`) and publish
+   `firestore.rules`. Authentication: enable Google and Email link; add `on-duty.juan-ramirez.es` to the authorized domains.
+2. Google Cloud console, IAM, service accounts: create one with the role **Cloud Datastore User** (read and write Firestore, nothing else) and
+   download a JSON key. Keep it out of the repository and of any chat.
+3. `fly apps create on-duty-service`, then
+   `fly secrets set GOOGLE_CREDENTIALS_JSON="$(cat key.json)" -a on-duty-service`, then delete the downloaded key file.
+4. `fly deploy -a on-duty-service` (builds the `Dockerfile` remotely). Check `https://on-duty-service.fly.dev/`: 200, and `/api/config` without a token: 401.
+5. Domain: `fly certs add on-duty.juan-ramirez.es -a on-duty-service`; it prints the DNS records to create at the DNS provider (an `A` and an `AAAA`, or a `CNAME`).
+   Create them at Piensa **only for this subdomain**: the records of `juan-ramirez.es`, `www`, `hillpace` and the mail are not touched.
+6. Check from outside as in step 7 of the list above, and a log-in with a test account end to end.
+
+Watch the bill: one always-on machine costs a few euros per month on Fly (see their pricing page), and Fly has no hard spending cap, so look at the dashboard after the first week.
+
 ## Open points before opening it to users
 
 - Phase 2: credits, server-side cost and caps (population, generations) per job, one job at a time per user.
