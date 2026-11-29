@@ -1,7 +1,10 @@
 # Fase 2: créditos, topes y límites (diseño para leer con calma)
 
-> **Estado: solo diseño. No hay código de la Fase 2.** Está escrito para que lo leas tranquilo y marques lo que no te cuadre. Al final
-> hay una lista corta de decisiones que necesito de ti. Fecha: 2026-11-21; revisado el 2026-11-22.
+> **Estado (2026-11-29): programada en la rama `feat/credits-phase2`, sin fusionar ni desplegar.** Decisiones aceptadas el 2026-11-27.
+> Hecho: fórmula de precio y topes en el servidor (`lib/pricing.js`, `lib/limits.js`), saldo y libro de movimientos con reserva/cobro/devolución
+> (`lib/credits.js`, almacén en memoria y en Firestore), 402/409/429/400, límite de 30 minutos, concesión a mano para el dueño
+> (`POST /api/admin/grant`, variable `ADMIN_UIDS`), y la pantalla (saldo, coste máximo, contador vivo, recibo, «Cómo se cobra»,
+> «Mis movimientos»). Fecha del diseño: 2026-11-21; revisado el 2026-11-22.
 
 ## 1. Lo que ya has decidido
 
@@ -41,7 +44,7 @@ en créditos; las cifras en euros no aparecen en la beta.
 | Larga (1000 × 3 × 1000, 15 médicos, 31 días)       | 3 millones   | 50 min     | 4,39              |
 | Grande (2000 × 4 × 375, 30 médicos, 12 criterios)  | 3 millones   | 50 min     | 6,22              |
 
-Hay un mínimo de 0,50 por ejecución. En pantalla se redondea a un decimal.
+El mínimo es de 1 crédito por ejecución (también el precio máximo reservado nunca baja de 1: las ejecuciones «prueba» y «rápida» cuestan 1). En pantalla se muestran hasta dos decimales.
 
 **Aviso de coherencia.** El tope de trabajo total de la sección 5 (3.000.000 evaluaciones) son ~50 minutos de CPU, y el tiempo máximo
 es de 30. Las ejecuciones «larga» y «grande» se cortarían a los 30 minutos y se cobraría lo hecho. O se baja el tope de trabajo a
@@ -198,8 +201,7 @@ resuelta aquí.
 8. ~~Regla de cobro cuando se estanca~~ **Decidido (2026-11-23):** proporcional a las generaciones hechas, mínimo 1 crédito.
 9. ~~Cobrar las canceladas~~ **Decidido (2026-11-23):** se cobran igual, en proporción a lo calculado, con mínimo de 1 crédito.
 
-Pendiente: llevar estos valores al código (Fase 2 todavía no está programada) y revisar los precios de las tablas de la sección 2
-con el tope nuevo.
+Pendiente: probarlo en Fly con una cuenta real antes de fusionar; revisar los precios de las tablas con el tope nuevo (las filas «larga» y «grande» de la sección 3 ya no caben en el tope de 1.500.000).
 
 ## 9. Qué NO incluye
 

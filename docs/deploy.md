@@ -26,6 +26,7 @@ result. (Signing in still talks to Google, as it must.)
 | Variable | Meaning |
 | --- | --- |
 | `FIREBASE_PROJECT_ID` | Required. Turns on log-in (Firebase ID tokens of that project) and Firestore |
+| `ADMIN_UIDS` | Comma-separated Firebase uids of the owner (Firebase console, Authentication, Users, "User UID"). They may run several calculations at once and grant credits by hand (`POST /api/admin/grant` with `{"uid", "amount"}` and the owner's token). Optional |
 | `ALLOWED_ORIGINS` | Comma-separated origins allowed to call the API from a browser, e.g. `https://on-duty.juan-ramirez.es` |
 | `PORT` | Defaults to 8080 in the image |
 
