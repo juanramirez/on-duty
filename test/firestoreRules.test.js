@@ -15,6 +15,11 @@ describe('firestore.rules', () => {
         expect(block('/userConfigs/{document}')).toMatch(/allow read, write: if false;/);
     });
 
+    it('keeps the credits, the ledger and the open reserves away from browsers (only the server touches them)', () => {
+        expect(block('/credits/{document=**}')).toMatch(/allow read, write: if false;/);
+        expect(block('/creditHolds/{document}')).toMatch(/allow read, write: if false;/);
+    });
+
     it('denies everything else', () => {
         expect(block('/{document=**}')).toMatch(/allow read, write: if false;/);
     });

@@ -237,13 +237,14 @@ describe('browser access (CORS)', () => {
 
 describe('server settings', () => {
     it('is the open local server by default, and only on this machine', () => {
-        expect(serverSettings({})).toEqual({host: '127.0.0.1', port: 3000, projectId: null, allowedOrigins: ['*']});
+        expect(serverSettings({})).toEqual({host: '127.0.0.1', port: 3000, projectId: null, allowedOrigins: ['*'], adminUids: []});
         expect(() => serverSettings({HOST: '0.0.0.0'})).toThrow(/without log-in/);
     });
 
     it('requires log-in and explicit origins when it has a Firebase project, and may then listen anywhere', () => {
         expect(serverSettings({FIREBASE_PROJECT_ID: 'p', HOST: '0.0.0.0', PORT: '8080', ALLOWED_ORIGINS: 'https://a.test, https://b.test'}))
-            .toEqual({host: '0.0.0.0', port: 8080, projectId: 'p', allowedOrigins: ['https://a.test', 'https://b.test']});
+            .toEqual({host: '0.0.0.0', port: 8080, projectId: 'p', allowedOrigins: ['https://a.test', 'https://b.test'], adminUids: []});
+        expect(serverSettings({FIREBASE_PROJECT_ID: 'p', ADMIN_UIDS: 'u1, u2'}).adminUids).toEqual(['u1', 'u2']);
         expect(serverSettings({FIREBASE_PROJECT_ID: 'p'}).allowedOrigins).toEqual([]);   // no origin is allowed until configured
     });
 });

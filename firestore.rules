@@ -11,6 +11,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Credits, their ledger and the open reserves: written and read only by the server
+    match /credits/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /creditHolds/{document} {
+      allow read, write: if false;
+    }
+
     // Anything else: nobody
     match /{document=**} {
       allow read, write: if false;
