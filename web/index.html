@@ -56,6 +56,7 @@
                         <img id="user-avatar" class="h-8 w-8 shrink-0 rounded-full object-cover" src="" alt="">
                         <span id="user-initials" class="hidden h-8 w-8 shrink-0 rounded-full bg-pine flex items-center justify-center text-xs font-semibold text-white"></span>
                         <span id="user-name" class="hidden max-w-[10rem] truncate text-sm font-medium text-ink sm:block"></span>
+                        <span id="credits-balance" class="hidden rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold text-pine"></span>
                     </div>
                     <div class="relative">
                         <button
@@ -190,6 +191,7 @@
                     </p>
                     <p id="progress-detail" class="mt-1 text-sm text-slate-500">Preparing...</p>
                     <p id="progress-eta" class="mt-0.5 text-xs text-slate-500" aria-live="off"></p>
+                    <p id="progress-cost" class="mt-0.5 text-xs text-slate-500" aria-live="off"></p>
                 </div>
                 <p id="progress-percent" class="text-sm font-semibold text-pine">0%</p>
             </div>
@@ -323,6 +325,16 @@
                         Stop
                     </button>
                 </form>
+                <div id="credits-box" class="hidden mt-3 rounded-md border border-line bg-slate-50 p-3 text-sm text-slate-600">
+                    <p id="credits-cost" class="font-semibold text-ink"></p>
+                    <p id="credits-rules" class="mt-1 text-xs"></p>
+                    <details id="credits-howto" class="mt-2 text-xs">
+                        <summary id="credits-howto-title" class="cursor-pointer font-semibold text-pine"></summary>
+                        <ul id="credits-howto-list" class="mt-2 list-disc space-y-1 pl-5"></ul>
+                        <p id="credits-ledger-title" class="mt-3 font-semibold text-ink"></p>
+                        <ul id="credits-ledger" class="mt-1 space-y-1"></ul>
+                    </details>
+                </div>
                 </div><!-- end config-content -->
                 <button
                     id="sidebar-toggle"
@@ -459,6 +471,15 @@
             priceValue: document.querySelector('#price-value'),
             priceCross: document.querySelector('#price-cross'),
             priceBeta: document.querySelector('#price-beta'),
+            creditsBalance: document.querySelector('#credits-balance'),
+            creditsBox: document.querySelector('#credits-box'),
+            creditsCost: document.querySelector('#credits-cost'),
+            creditsRules: document.querySelector('#credits-rules'),
+            creditsHowtoTitle: document.querySelector('#credits-howto-title'),
+            creditsHowtoList: document.querySelector('#credits-howto-list'),
+            creditsLedgerTitle: document.querySelector('#credits-ledger-title'),
+            creditsLedger: document.querySelector('#credits-ledger'),
+            progressCost: document.querySelector('#progress-cost'),
             signinButton: document.querySelector('#signin-button'),
             emailSignin: document.querySelector('#email-signin'),
             emailToggle: document.querySelector('#email-signin-toggle'),
@@ -643,6 +664,30 @@
                 freeLabel: 'Free',
                 betaFreeLabel: 'Free during the beta',
                 signInRequired: 'Sign in with Google to use On-duty.',
+                creditsBalance: (n) => `Credits: ${n}`,
+                creditsCost: (max) => `This calculation costs at most ${max} credits.`,
+                creditsRules: 'You pay for what is calculated: if the search stops earlier (it stops improving, or you cancel) you pay less, with a minimum of 1 credit. If it fails with no result, nothing is charged.',
+                creditsHowtoTitle: 'How charging works',
+                creditsHowto: [
+                    'Each calculation reserves its maximum price and, when it ends, only what was calculated is charged: the price times the generations done over the limit you chose.',
+                    'Minimum: 1 credit per calculation that has a result.',
+                    'If the search stops by itself because it no longer improves, or you cancel it, you pay only for what was calculated. What is not used of the reserve is given back.',
+                    'If the calculation fails and there is no result at all, nothing is charged.',
+                    'During the beta the credits are a gift and cannot be bought.'
+                ],
+                creditsLedgerTitle: 'My movements',
+                creditsLedgerEmpty: 'No movements yet.',
+                ledgerGrant: (n, note) => `+${n} credits (${note})`,
+                ledgerJob: (entry, n) => entry.status === 'held' ? `${entry.month}: ${n(entry.reserved)} credits reserved, calculating` : entry.status === 'refunded' ? `${entry.month}: nothing charged (${entry.reason})` : `${entry.month}: ${n(entry.charged)} credits charged for ${Math.min(entry.generations, entry.generationLimit)} of ${entry.generationLimit} generations`,
+                creditsLive: (done, total, cost) => `${done} of ${total} generations so far: ${cost} credits would be charged if it stopped now.`,
+                stopReasons: {stagnation: 'it stopped because it no longer improved', cancelled: 'you stopped it', 'generation-limit': 'it reached the generation limit', 'stop-score': 'it reached the target score', 'time-limit': 'it reached the time limit'},
+                receiptCharged: (charged, generations, limit, why) => `${charged} credits charged: ${generations} of ${limit} generations (${why}; minimum 1).`,
+                receiptNothing: 'Nothing was charged: there was no result.',
+                errNoCredits: (price, balance) => `You do not have enough credits: this calculation needs up to ${price} and you have ${balance}.`,
+                errAlreadyRunning: 'You already have a calculation running.',
+                errBusy: 'The service is busy. Try again in a few minutes.',
+                errRateLimit: 'You have started too many calculations this hour. Try again later.',
+                errOverLimit: 'This configuration is above the limits of the service:',
                 labelScore: 'Score',
                 hardMet: 'Hard constraints met',
                 hardBroken: 'Hard constraints NOT met',
@@ -814,6 +859,30 @@
                 freeLabel: 'Gratis',
                 betaFreeLabel: 'Gratis durante la beta',
                 signInRequired: 'Inicia sesión con Google para usar On-duty.',
+                creditsBalance: (n) => `Créditos: ${n}`,
+                creditsCost: (max) => `Este cálculo cuesta como máximo ${max} créditos.`,
+                creditsRules: 'Pagas lo que se calcula: si la búsqueda se detiene antes (porque ya no mejora o porque la cancelas) pagas menos, con un mínimo de 1 crédito. Si falla y no hay ningún resultado, no se cobra nada.',
+                creditsHowtoTitle: 'Cómo se cobra',
+                creditsHowto: [
+                    'Cada cálculo reserva su precio máximo y, al terminar, solo se cobra lo que se ha calculado: el precio por la parte de generaciones realizadas sobre el límite que elegiste.',
+                    'Mínimo: 1 crédito por cada cálculo con resultado.',
+                    'Si la búsqueda se detiene sola porque ya no mejora, o la cancelas, pagas solo lo calculado. Lo que no se usa de la reserva se te devuelve.',
+                    'Si el cálculo falla y no hay ningún resultado, no se cobra nada.',
+                    'Durante la beta los créditos son un regalo y no se pueden comprar.'
+                ],
+                creditsLedgerTitle: 'Mis movimientos',
+                creditsLedgerEmpty: 'Todavía no hay movimientos.',
+                ledgerGrant: (n, note) => `+${n} créditos (${note})`,
+                ledgerJob: (entry, n) => entry.status === 'held' ? `${entry.month}: ${n(entry.reserved)} créditos reservados, calculando` : entry.status === 'refunded' ? `${entry.month}: no se cobró nada (${entry.reason})` : `${entry.month}: ${n(entry.charged)} créditos cobrados por ${Math.min(entry.generations, entry.generationLimit)} de ${entry.generationLimit} generaciones`,
+                creditsLive: (done, total, cost) => `Llevas ${done} de ${total} generaciones: se cobrarían ${cost} créditos si se detuviera ahora.`,
+                stopReasons: {stagnation: 'se detuvo porque ya no mejoraba', cancelled: 'la detuviste tú', 'generation-limit': 'llegó al límite de generaciones', 'stop-score': 'llegó a la puntuación objetivo', 'time-limit': 'llegó al límite de tiempo'},
+                receiptCharged: (charged, generations, limit, why) => `Se han cobrado ${charged} créditos: ${generations} de ${limit} generaciones (${why}; mínimo 1).`,
+                receiptNothing: 'No se ha cobrado nada: no hubo ningún resultado.',
+                errNoCredits: (price, balance) => `No te quedan créditos suficientes: este cálculo necesita hasta ${price} y tienes ${balance}.`,
+                errAlreadyRunning: 'Ya tienes un cálculo en marcha.',
+                errBusy: 'El servicio está ocupado. Prueba en unos minutos.',
+                errRateLimit: 'Has empezado demasiados cálculos en esta hora. Prueba más tarde.',
+                errOverLimit: 'Esta configuración supera los límites del servicio:',
                 labelScore: 'Puntuación',
                 hardMet: 'Restricciones duras cumplidas',
                 hardBroken: 'Restricciones duras NO cumplidas',
@@ -990,6 +1059,10 @@
             location.reload();
         });
         el.labelEstimatedCost.textContent = t.estimatedCost;
+        el.creditsRules.textContent = t.creditsRules;
+        el.creditsHowtoTitle.textContent = t.creditsHowtoTitle;
+        el.creditsHowtoList.replaceChildren(...t.creditsHowto.map(text => Object.assign(document.createElement('li'), {textContent: text})));
+        el.creditsLedgerTitle.textContent = t.creditsLedgerTitle;
         el.button.textContent = t.generate;
         el.stopButton.textContent = t.stop;
         el.discardConfig.textContent = t.discard;
@@ -1143,6 +1216,7 @@
             evolveSample = null;
             el.progressSpinner.classList.add('hidden');
             el.progressEta.textContent = '';
+            el.progressCost.textContent = '';
             el.progressPanel.classList.add('hidden');
             el.progressTitle.textContent = t.phaseDefault;
             el.progressDetail.textContent = t.preparing;
@@ -1225,6 +1299,11 @@
             el.progressTitle.textContent = phaseLabel;
             el.progressSpinner.classList.toggle('hidden', phase !== 'initializing' && phase !== 'evolving');
             el.progressEta.textContent = timeLeftText(progress, phase);
+            // What would be charged if it stopped now: the price in proportion to the generations done, at least 1 and at most the reserve
+            const showsCost = job.price > 0 && phase === 'evolving' && progress.total > 0;
+            el.progressCost.textContent = showsCost
+                ? t.creditsLive(progress.current || 0, progress.total, credits(Math.min(job.price, Math.max(1, Math.round(job.price * Math.min(1, (progress.current || 0) / progress.total) * 100) / 100))))
+                : '';
             if (phase === 'initializing') {
                 el.progressDetail.textContent = t.progressInitDetail(progress.current || 0, progress.total || 0);
                 el.evalPanel.classList.add('hidden');
@@ -1480,10 +1559,21 @@
             renderConfig();
         };
 
+        let lastBilling = null;       // what the last calculation was charged, for the receipt
+
         const waitForJob = async (jobId) => {
+            let waitedForBilling = 0;
+            lastBilling = null;
             while (true) {
                 const job = await request(`/api/schedule-jobs/${jobId}`);
                 renderProgress(job);
+
+                // The calculation has ended but its credits may still be settling: the receipt needs them
+                if (job.status !== 'running' && job.price > 0 && !job.billing && waitedForBilling++ < 10) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    continue;
+                }
+                lastBilling = job.billing ?? null;
 
                 if (job.latestResult) {
                     renderSchedule(job.latestResult, true);
@@ -1777,6 +1867,14 @@
             el.infeasiblePanel.classList.remove('hidden');
         };
 
+        // One line saying what was charged and why (nothing, when credits are off)
+        const receiptText = () => {
+            if (!lastBilling) return '';
+            if (lastBilling.charged === 0) return ` ${t.receiptNothing}`;
+            const why = t.stopReasons[lastBilling.reason] ?? lastBilling.reason;
+            return ` ${t.receiptCharged(credits(lastBilling.charged), Math.min(lastBilling.generations, lastBilling.generationLimit), lastBilling.generationLimit, why)}`;
+        };
+
         const runSchedule = async ({allowInfeasible = false} = {}) => {
             setBusy(true);
             showMessage({text: ''});
@@ -1797,20 +1895,25 @@
                 if (!payload.wasStopped || !payload.stoppedBeforeResult) {
                     saveScheduleToCloud(payload).catch(() => {});
                 }
-                showMessage({
-                    type: 'success',
-                    text: payload.wasStopped
-                        ? payload.stoppedBeforeResult
-                            ? t.stoppedEarly
-                            : t.stoppedWithResult(payload.month)
-                        : t.generated(payload.month)
-                });
+                const outcome = payload.wasStopped
+                    ? payload.stoppedBeforeResult
+                        ? t.stoppedEarly
+                        : t.stoppedWithResult(payload.month)
+                    : t.generated(payload.month);
+                showMessage({type: 'success', text: `${outcome}${receiptText()}`});
             } catch (err) {
-                if (err.payload?.code === 'infeasible') showInfeasible(err.payload.feasibility, getSelectedMonth());
+                const {code, price, balance, details} = err.payload ?? {};
+                if (code === 'infeasible') showInfeasible(err.payload.feasibility, getSelectedMonth());
+                else if (code === 'no-credits') showMessage({type: 'error', text: t.errNoCredits(credits(price), credits(balance))});
+                else if (code === 'already-running') showMessage({type: 'error', text: t.errAlreadyRunning});
+                else if (code === 'busy') showMessage({type: 'error', text: t.errBusy});
+                else if (code === 'rate-limit') showMessage({type: 'error', text: t.errRateLimit});
+                else if (code === 'over-limit') showMessage({type: 'error', text: `${t.errOverLimit} ${details.join(' ')}`});
                 else showMessage({type: 'error', text: err.message});
             } finally {
                 activeJobId = null;
                 setBusy(false);
+                refreshCredits();
             }
         };
 
@@ -1849,85 +1952,63 @@
             }
         });
 
-        // ─── Price estimation ─────────────────────────────────────────────────────
+        // ─── What a calculation costs ─────────────────────────────────────────────
         //
-        // The price reflects three dimensions of computational cost:
-        //
-        //   1. ALGORITHM WORK  = populationSize × islands × generationLimit
-        //      How many times the fitness function runs in total.
-        //      Reference: 1 000 pop × 3 islands × 500 gen = 1 500 000 evals → €3.00 (medium).
-        //
-        //   2. ENVIRONMENT COMPLEXITY  = numDays × numDoctors × activeConstraints
-        //      Each evaluation is costlier when the schedule has more days, more
-        //      doctors, or more active constraints (weight > 0).
-        //      Reference: 30 days × 10 doctors × 12 constraints = 3 600.
-        //
-        //   3. PRICING TIER  — a server-side multiplier that scales the entire
-        //      formula to the desired price range:
-        //        free   → always €0 (beta / internal testing)
-        //        low    → ×0.15  (≈ €0.10 – €2)
-        //        medium → ×1.00  (≈ €1   – €10)
-        //        high   → ×5.00  (≈ €5   – €50)
-        //
-        // FORMULA
-        //   workRatio = (algoWork / refAlgoWork) × (envComplexity / refEnvComplexity)
-        //   rawPrice  = BASE_PRICE × workRatio^EXPONENT × tierMultiplier
-        //
-        //   The exponent (0.4) gives sublinear scaling: doubling all parameters
-        //   raises the price by ~32% rather than 100%, preventing extreme configs
-        //   from producing absurd prices.
-        //
-        //   A per-tier floor ensures there is always a minimum charge (except for
-        //   the free tier).
-
-        const PRICE_CONFIG = {
-            BASE_PRICE:    3.00,   // €  price at reference values, medium tier
-            EXPONENT:      0.40,   // sublinear scaling exponent
-            REF_ALGO_WORK: 1_000 * 3 * 500,  // 1 500 000
-            REF_ENV:       30 * 10 * 12,      // 3 600
-            TIERS: {
-                free:   { multiplier: 0,    floor: 0 },
-                low:    { multiplier: 0.15, floor: 0.10 },
-                medium: { multiplier: 1.00, floor: 0.50 },
-                high:   { multiplier: 5.00, floor: 2.50 }
-            }
-        };
-
-        const estimatePrice = () => {
-            if (!configState) return null;
-
-            const year  = Number(el.yearSelect.value);
-            const month = Number(el.monthSelect.value);
-            const numDays = new Date(year, month, 0).getDate(); // last day of selected month
-
-            const { populationSize, generationLimit, islandOptions, evaluatorWeights } = configState.algorithm;
-            const islands          = islandOptions?.islands || 1;
-            const numDoctors       = configState.doctors.length;
-            const activeConstraints = Object.values(evaluatorWeights || {}).filter(w => w > 0).length;
-
-            const algoWork     = populationSize * islands * generationLimit;
-            const envComplexity = numDays * numDoctors * Math.max(1, activeConstraints);
-            const workRatio    = (algoWork / PRICE_CONFIG.REF_ALGO_WORK) * (envComplexity / PRICE_CONFIG.REF_ENV);
-
-            const tier = PRICE_CONFIG.TIERS[configState.pricingTier] ?? PRICE_CONFIG.TIERS.free;
-            if (tier.multiplier === 0) return 0;
-
-            const raw = PRICE_CONFIG.BASE_PRICE * Math.pow(workRatio, PRICE_CONFIG.EXPONENT) * tier.multiplier;
-            return Math.max(tier.floor, raw);
-        };
-
+        // The formula lives on the server (lib/pricing.js), the only copy: the page asks (GET /api/quote) and shows the maximum. With
+        // credits (the service) it is "at most N credits"; without them (local development) the old price in euros, crossed out in beta.
         const currencyFmt = new Intl.NumberFormat(locale, {style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2});
+        const creditFmt = new Intl.NumberFormat(locale, {minimumFractionDigits: 0, maximumFractionDigits: 2});
+        const credits = (n) => creditFmt.format(n);
+        let quoteRequest = 0;
 
-        const updatePrice = () => {
-            const price = estimatePrice();
-            if (price === null) {
+        const showBalance = (balance) => {
+            el.creditsBalance.textContent = t.creditsBalance(credits(balance));
+            el.creditsBalance.classList.remove('hidden');
+        };
+
+        const renderLedger = (ledger) => {
+            const rows = ledger.length === 0
+                ? [t.creditsLedgerEmpty]
+                : ledger.map(entry => entry.type === 'grant' ? t.ledgerGrant(credits(entry.amount), entry.note) : t.ledgerJob(entry, credits));
+            el.creditsLedger.replaceChildren(...rows.map(text => Object.assign(document.createElement('li'), {textContent: text})));
+        };
+
+        // The balance and the latest movements; nothing is shown where credits are off (local development) or nobody is signed in
+        const refreshCredits = async () => {
+            try {
+                const info = await request('/api/credits');
+                if (!info.enabled) return;
+                showBalance(info.balance);
+                renderLedger(info.ledger);
+            } catch { /* the balance is a convenience: the calculation answers by itself if it cannot be afforded */ }
+        };
+
+        const updatePrice = async () => {
+            if (!configState) return;
+            const thisRequest = ++quoteRequest;
+            let quote;
+            try {
+                quote = await request(`/api/quote?month=${getSelectedMonth()}`);
+            } catch {
                 el.priceEstimate.classList.add('hidden');
+                el.creditsBox.classList.add('hidden');
                 return;
             }
+            if (thisRequest !== quoteRequest) return;      // a newer question is on its way
+
+            if (quote.enabled) {
+                el.priceEstimate.classList.add('hidden');
+                el.creditsBox.classList.toggle('hidden', quote.price === 0);
+                el.creditsCost.textContent = t.creditsCost(credits(quote.price));
+                if (quote.balance !== null) showBalance(quote.balance);
+                return;
+            }
+
+            el.creditsBox.classList.add('hidden');
             el.priceEstimate.classList.remove('hidden');
             // While in beta nobody pays: the price it would have is crossed out in red, and the app says it is free
-            const crossedOut = configState.beta === true && price > 0;
-            el.priceValue.textContent = price === 0 ? t.freeLabel : currencyFmt.format(price);
+            const crossedOut = configState.beta === true && quote.price > 0;
+            el.priceValue.textContent = quote.price === 0 ? t.freeLabel : currencyFmt.format(quote.price);
             el.priceValue.classList.toggle('line-through', crossedOut);
             el.priceValue.classList.toggle('decoration-red-600', crossedOut);
             el.priceValue.classList.toggle('decoration-2', crossedOut);
@@ -2212,6 +2293,7 @@
                     await loadSettingsFromCloud();
                     await loadConfig();
                     await loadHistory();
+                    refreshCredits();
                 } catch (err) {
                     showMessage({type: 'error', text: err.message});
                 }

@@ -4,8 +4,9 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from '../lib/server.js';
+import {createCredits} from '../lib/credits.js';
 import {createUserConfigStore} from '../lib/user-config-store.js';
-import {createMemoryBackend} from '../lib/stores/memory.js';
+import {createMemoryBackend, createMemoryCreditsBackend} from '../lib/stores/memory.js';
 import {AuthError} from '../lib/auth.js';
 import {smallConfig} from './helpers.js';
 
@@ -198,7 +199,7 @@ describeIfBrowser('the webapp in a browser', () => {
     // The server with log-in (tokens are "token-<uid>") and a person whose sign-in is stood in for: Firebase itself cannot run here
     describe('the data of the person who is signed in', () => {
         let backend;
-        const signedIn = async () => {
+        const signedIn = async (serverOptions = {}) => {
             backend = createMemoryBackend();
             const auth = {authenticate: async (req) => {
                 const match = String(req.headers.authorization ?? '').match(/^Bearer token-(\w+)$/);
@@ -208,7 +209,7 @@ describeIfBrowser('the webapp in a browser', () => {
             const store = createUserConfigStore({backend, loadDefaults: async () => smallConfig([['dflt', 'Default'], ['dflt2', 'Default Two']])});
             await store.save('ann', smallConfig([['zoe', 'Zoe'], ['zed', 'Zed']]));
             backend.seedFolder('ann', {settings: {prefs: {lang: 'en'}}, schedules: [{id: 's1', month: '2026-12', schedule: []}]});
-            await open({auth, store});
+            await open({auth, store, ...serverOptions});
             await evaluate(`currentUser = {getIdToken: async () => 'token-ann', delete: async () => { window.accountDeleted = true; }};
                 window.confirm = () => true;
                 window.blobs = []; URL.createObjectURL = (blob) => { window.blobs.push(blob); return 'blob:test'; };
@@ -235,5 +236,44 @@ describeIfBrowser('the webapp in a browser', () => {
             const left = await backend.exportData('ann');
             expect(left).toEqual({config: null, settings: {}, schedules: []});
         }, 120000);
+
+        // The credits: the page shows the balance, asks the server for the maximum, and says what was charged
+        describe('with credits', () => {
+            const withCredits = async (gift) => {
+                const credits = createCredits({backend: createMemoryCreditsBackend(), giftCredits: gift});
+                await signedIn({credits});
+                await evaluate(`loadConfig().then(() => refreshCredits())`);
+                return credits;
+            };
+            const messageText = () => evaluate(`document.querySelector('#message').textContent`);
+
+            it('shows the balance, the maximum cost and how charging works, with no price in euros', async () => {
+                await withCredits(10);
+                await waitUntil(`document.querySelector('#credits-balance').textContent === 'Credits: 10'`, 'the balance');
+                await waitUntil(`/costs at most 1 credits/.test(document.querySelector('#credits-cost').textContent)`, 'the maximum cost');
+
+                expect(await evaluate(`document.querySelector('#price-estimate').classList.contains('hidden')`)).toBe(true);
+                expect(await evaluate(`document.querySelector('#credits-rules').textContent`)).toMatch(/pay for what is calculated.*minimum of 1 credit/);
+                expect(await evaluate(`document.querySelector('#credits-howto-list').children.length`)).toBe(5);
+                expect(await evaluate(`document.querySelector('#credits-ledger').textContent`)).toMatch(/\+10 credits/);
+            }, 120000);
+
+            it('charges, shows the receipt in one line and updates the balance', async () => {
+                await withCredits(10);
+                await waitUntil(`document.querySelector('#credits-balance').textContent === 'Credits: 10'`, 'the balance');
+                await evaluate(`document.querySelector('#generate-button').click()`);
+                await waitUntil(`document.querySelector('#message').textContent.length > 0`, 'the result message');
+
+                expect(await messageText()).toMatch(/1 credits charged: \d+ of 2 generations \(.+; minimum 1\)/);
+                await waitUntil(`document.querySelector('#credits-balance').textContent === 'Credits: 9'`, 'the new balance');
+            }, 120000);
+
+            it('says so when there are not enough credits', async () => {
+                await withCredits(0);
+                await evaluate(`document.querySelector('#generate-button').click()`);
+                await waitUntil(`/not have enough credits/.test(document.querySelector('#message').textContent)`, 'the message');
+                expect(await messageText()).toBe('You do not have enough credits: this calculation needs up to 1 and you have 0.');
+            }, 120000);
+        });
     });
 });
