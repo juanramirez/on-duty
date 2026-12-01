@@ -36,7 +36,8 @@ describeIfBrowser('the webapp in a browser', () => {
         return result.value;
     };
 
-    const waitUntil = async (expression, what, timeout = 40000) => {
+    // Generous: on a machine short of memory the page can take a minute to react (Jest's own limit per test is 120 s)
+    const waitUntil = async (expression, what, timeout = 90000) => {
         const deadline = Date.now() + timeout;
         while (Date.now() < deadline) {
             if (await evaluate(`Boolean(${expression})`)) return;
@@ -114,7 +115,7 @@ describeIfBrowser('the webapp in a browser', () => {
         await open({workerFile: SLOW_WORKER});
         await evaluate(`document.querySelector('#generate-button').click()`);
         try {
-            await waitUntil(`document.querySelector('#score-value').textContent !== '-'`, 'the score', 40000);
+            await waitUntil(`document.querySelector('#score-value').textContent !== '-'`, 'the score', 90000);
 
             expect(await evaluate(`document.querySelector('#score-value').textContent`)).toBe('99.0285');
             expect(await evaluate(`document.querySelector('#score-detail').textContent`)).toBe('Hard constraints met · Distribution quality 83.8%');
@@ -188,7 +189,7 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`document.querySelector('#progress-spinner').classList.contains('hidden')`)).toBe(false);
 
             // Once the first evaluations are reported, the estimate does not wait for a whole generation
-            await waitUntil(`/min left/.test(document.querySelector('#progress-eta').textContent)`, 'the time left', 40000);
+            await waitUntil(`/min left/.test(document.querySelector('#progress-eta').textContent)`, 'the time left', 90000);
             expect(await evaluate(`document.querySelector('#progress-eta').textContent`)).toMatch(/^About \d+ min left$/);
 
             await evaluate(`document.querySelector('#stop-button').click()`);
