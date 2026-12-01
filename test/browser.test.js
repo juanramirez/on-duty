@@ -5,8 +5,9 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from '../lib/server.js';
 import {createCredits} from '../lib/credits.js';
+import {createApiKeys} from '../lib/api-keys.js';
 import {createUserConfigStore} from '../lib/user-config-store.js';
-import {createMemoryBackend, createMemoryCreditsBackend} from '../lib/stores/memory.js';
+import {createMemoryApiKeysBackend, createMemoryBackend, createMemoryCreditsBackend} from '../lib/stores/memory.js';
 import {AuthError} from '../lib/auth.js';
 import {smallConfig} from './helpers.js';
 
@@ -235,6 +236,29 @@ describeIfBrowser('the webapp in a browser', () => {
 
             const left = await backend.exportData('ann');
             expect(left).toEqual({config: null, settings: {}, schedules: []});
+        }, 120000);
+
+        it('creates API keys for the command line, shows each one once, and revokes them', async () => {
+            const apiKeys = createApiKeys({backend: createMemoryApiKeysBackend()});
+            await signedIn({apiKeys});
+            await evaluate(`document.querySelector('#keys-panel').open = true`);
+            await waitUntil(`document.querySelector('#keys-list').textContent === 'No keys yet.'`, 'the empty list');
+
+            await evaluate(`document.querySelector('#keys-name').value = 'my laptop'; document.querySelector('#keys-create').click()`);
+            await waitUntil(`/^od_/.test(document.querySelector('#keys-new-value').textContent)`, 'the new key');
+            const shown = await evaluate(`document.querySelector('#keys-new-value').textContent`);
+            await waitUntil(`document.querySelector('#keys-list').textContent.includes('my laptop')`, 'the key in the list');
+
+            expect(await evaluate(`document.querySelector('#keys-list').textContent`)).not.toContain(shown);
+            expect((await apiKeys.authenticate({headers: {authorization: `Bearer ${shown}`}})).uid).toBe('ann');
+
+            await evaluate(`document.querySelector('#keys-list button').click()`);
+            await waitUntil(`document.querySelector('#keys-list').textContent === 'No keys yet.'`, 'the key to be revoked');
+            await expect(apiKeys.authenticate({headers: {authorization: `Bearer ${shown}`}})).rejects.toThrow(/revoked/);
+
+            // Closing the panel hides the key that was shown
+            await evaluate(`document.querySelector('#keys-panel').open = false`);
+            await waitUntil(`document.querySelector('#keys-new').classList.contains('hidden')`, 'the key to be hidden');
         }, 120000);
 
         // The credits: the page shows the balance, asks the server for the maximum, and says what was charged

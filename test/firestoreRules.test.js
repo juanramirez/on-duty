@@ -20,6 +20,10 @@ describe('firestore.rules', () => {
         expect(block('/creditHolds/{document}')).toMatch(/allow read, write: if false;/);
     });
 
+    it('keeps the API keys (only their hashes) away from browsers', () => {
+        expect(block('/apiKeys/{document}')).toMatch(/allow read, write: if false;/);
+    });
+
     it('denies everything else', () => {
         expect(block('/{document=**}')).toMatch(/allow read, write: if false;/);
     });

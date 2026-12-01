@@ -6,8 +6,9 @@ and checked locally (`docker build -t on-duty .`): without `FIREBASE_PROJECT_ID`
 ## What runs where
 
 - One container (`Dockerfile`) serves the API **and** the webapp (`web/index.html`).
-- Firestore holds two things, with different owners (`firestore.rules`):
+- Firestore holds several things, with different owners (`firestore.rules`):
   - `userConfigs/{uid}`: the configuration of each user, written only by the server. Browsers never touch it.
+  - `apiKeys/{sha256 of the key}`: personal API keys of the command line (only the hash is kept), written only by the server.
   - `users/{uid}/settings` and `users/{uid}/schedules`: preferences and the history of calculated schedules, which the webapp
     reads and writes itself, each person only in their own folder.
 - Jobs live in the memory of the server and each one runs in its own process for minutes. Therefore:

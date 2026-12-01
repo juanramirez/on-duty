@@ -95,6 +95,19 @@
                                 </label>
                             </div>
                             <div id="signout-container" class="hidden mt-3 grid gap-2 border-t border-line pt-3">
+                                <details id="keys-panel" class="rounded-md border border-line bg-white px-3 py-2 text-sm">
+                                    <summary id="label-keys" class="cursor-pointer font-semibold text-slate-700">API keys</summary>
+                                    <p id="keys-help" class="mt-2 text-xs text-slate-500"></p>
+                                    <ul id="keys-list" class="mt-2 grid gap-1"></ul>
+                                    <form id="keys-form" class="mt-2 flex gap-2">
+                                        <input id="keys-name" type="text" maxlength="60" required class="h-9 min-w-0 flex-1 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-pine/30 transition focus:ring-4">
+                                        <button id="keys-create" type="submit" class="rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20">Create</button>
+                                    </form>
+                                    <div id="keys-new" class="hidden mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+                                        <p id="keys-new-note"></p>
+                                        <code id="keys-new-value" class="mt-1 block select-all break-all font-mono text-[11px]"></code>
+                                    </div>
+                                </details>
                                 <button id="export-data-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20">
                                     <span id="label-export-data">Download my data</span>
                                 </button>
@@ -493,6 +506,16 @@
             userAvatar: document.querySelector('#user-avatar'),
             userInitials: document.querySelector('#user-initials'),
             userName: document.querySelector('#user-name'),
+            keysPanel: document.querySelector('#keys-panel'),
+            labelKeys: document.querySelector('#label-keys'),
+            keysHelp: document.querySelector('#keys-help'),
+            keysList: document.querySelector('#keys-list'),
+            keysForm: document.querySelector('#keys-form'),
+            keysName: document.querySelector('#keys-name'),
+            keysCreate: document.querySelector('#keys-create'),
+            keysNew: document.querySelector('#keys-new'),
+            keysNewNote: document.querySelector('#keys-new-note'),
+            keysNewValue: document.querySelector('#keys-new-value'),
             exportDataButton: document.querySelector('#export-data-button'),
             deleteAccountButton: document.querySelector('#delete-account-button'),
             labelExportData: document.querySelector('#label-export-data'),
@@ -728,6 +751,14 @@
                 emailSent: 'Check your email: we sent you a link to sign in.',
                 emailConfirm: 'Confirm your email to finish signing in',
                 signout: 'Sign out',
+                apiKeys: 'API keys',
+                apiKeysHelp: 'For the command line (on-duty login). A key acts as you, except for managing keys, erasing the account and granting credits.',
+                apiKeyName: 'Name, e.g. my laptop',
+                apiKeyCreate: 'Create',
+                apiKeyRevoke: 'Revoke',
+                apiKeyRevokeConfirm: 'Revoke this key? Whatever uses it will stop working.',
+                apiKeysNone: 'No keys yet.',
+                apiKeyShownOnce: 'Copy it now: it is shown only once.',
                 exportData: 'Download my data',
                 deleteAccount: 'Delete my account and data',
                 deleteConfirm: 'This erases your account, your configuration and your whole history of schedules, and it cannot be undone. Continue?',
@@ -923,6 +954,14 @@
                 emailSent: 'Revisa tu correo: te hemos enviado un enlace para entrar.',
                 emailConfirm: 'Confirma tu correo para terminar de entrar',
                 signout: 'Cerrar sesión',
+                apiKeys: 'Claves de API',
+                apiKeysHelp: 'Para la línea de comandos (on-duty login). Una clave actúa como tú, salvo para gestionar claves, borrar la cuenta y dar créditos.',
+                apiKeyName: 'Nombre, p. ej. mi portátil',
+                apiKeyCreate: 'Crear',
+                apiKeyRevoke: 'Revocar',
+                apiKeyRevokeConfirm: '¿Revocar esta clave? Lo que la use dejará de funcionar.',
+                apiKeysNone: 'Aún no hay claves.',
+                apiKeyShownOnce: 'Cópiala ahora: solo se muestra una vez.',
                 exportData: 'Descargar mis datos',
                 deleteAccount: 'Borrar mi cuenta y mis datos',
                 deleteConfirm: 'Esto borra tu cuenta, tu configuración y todo tu historial de calendarios, y no se puede deshacer. ¿Continuar?',
@@ -1038,6 +1077,11 @@
         el.labelEmailInput.textContent = t.emailLabel;
         el.emailSend.textContent = t.emailSend;
         el.labelSignout.textContent = t.signout;
+        el.labelKeys.textContent = t.apiKeys;
+        el.keysHelp.textContent = t.apiKeysHelp;
+        el.keysName.placeholder = t.apiKeyName;
+        el.keysName.setAttribute('aria-label', t.apiKeyName);
+        el.keysCreate.textContent = t.apiKeyCreate;
         el.labelExportData.textContent = t.exportData;
         el.labelDeleteAccount.textContent = t.deleteAccount;
         el.labelHistory.textContent = t.history;
@@ -2311,6 +2355,50 @@
         });
 
         el.signoutButton.addEventListener('click', () => auth.signOut());
+
+        // API keys for the command line: the key is shown once, when it is created; afterwards only its name and its last characters
+        const renderKeys = (keys) => {
+            el.keysList.replaceChildren(...(keys.length === 0
+                ? [Object.assign(document.createElement('li'), {className: 'text-xs text-slate-500', textContent: t.apiKeysNone})]
+                : keys.map(key => {
+                    const item = document.createElement('li');
+                    item.className = 'flex items-center justify-between gap-2';
+                    const name = Object.assign(document.createElement('span'), {className: 'min-w-0 truncate', textContent: `${key.label} (…${key.hint})`});
+                    const revoke = Object.assign(document.createElement('button'), {type: 'button', className: 'shrink-0 text-xs font-semibold text-red-600 hover:underline', textContent: t.apiKeyRevoke});
+                    revoke.addEventListener('click', async () => {
+                        if (!confirm(t.apiKeyRevokeConfirm)) return;
+                        try {
+                            await request(`/api/keys/${encodeURIComponent(key.id)}`, {method: 'DELETE'});
+                            await loadKeys();
+                        } catch (err) {
+                            showMessage({type: 'error', text: err.message});
+                        }
+                    });
+                    item.append(name, revoke);
+                    return item;
+                })));
+        };
+
+        const loadKeys = async () => renderKeys((await request('/api/keys')).keys);
+
+        el.keysPanel.addEventListener('toggle', () => {
+            if (!el.keysPanel.open) { el.keysNew.classList.add('hidden'); el.keysNewValue.textContent = ''; return; }
+            loadKeys().catch(err => showMessage({type: 'error', text: err.message}));
+        });
+
+        el.keysForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            try {
+                const created = await request('/api/keys', {method: 'POST', body: JSON.stringify({label: el.keysName.value})});
+                el.keysName.value = '';
+                el.keysNewNote.textContent = t.apiKeyShownOnce;
+                el.keysNewValue.textContent = created.key;
+                el.keysNew.classList.remove('hidden');
+                await loadKeys();
+            } catch (err) {
+                showMessage({type: 'error', text: err.message});
+            }
+        });
 
         // The person's own data: a copy of it, and its erasure (the server erases what it keeps; then the account itself)
         el.exportDataButton.addEventListener('click', async () => {

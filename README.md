@@ -21,6 +21,26 @@ For example, to generate the schedule for March 2024:
 yarn start -- --month 2024-03
 ```
 
+### Command line as a client of the service
+
+The same command is also a client of the REST API of a running service (yours, or a hosted one), with a personal API key:
+
+```bash
+on-duty login --url https://on-duty.example.com   # asks for the key (create it on the website: "API keys", shown once)
+on-duty credits                                    # balance and latest movements
+on-duty quote --month 2026-12                      # what a calculation costs at most
+on-duty generate --month 2026-12 --out plan.txt    # calculate on the service (Ctrl+C keeps the best schedule so far)
+on-duty config get --out config.json               # your doctors, dates and weights...
+on-duty config put config.json                     # ...edited, and back
+```
+
+(`yarn link` or `npm link` installs the `on-duty` command; otherwise use `node lib/index.js ...`.) `on-duty --month YYYY-MM` without a command, and `generate --local`, still calculate on this machine with `config/*.js`.
+
+- The address and key are kept in `~/.config/on-duty/credentials.json` (mode 600). `ON_DUTY_URL` and `ON_DUTY_API_KEY` override it, e.g. in CI. The key is only sent over `https://` (or to `localhost`).
+- Keys are created, listed and revoked on the website (`GET/POST /api/keys`, `DELETE /api/keys/:id`; at most 5 per person). Only a SHA-256 of each key is stored (Firestore collection `apiKeys`, closed to browsers like the others).
+- A key acts as its owner on everything except managing keys, erasing the account and granting credits (403 `login-required`): those need the website's log-in, so a leaked key can always be revoked and cannot do lasting harm.
+- Keys exist only in the multi-user mode (`FIREBASE_PROJECT_ID`); the local server has no log-in and no keys.
+
 ## REST API
 
 Start the API server:
@@ -71,7 +91,7 @@ ALLOWED_ORIGINS=https://on-duty.example.com \
 HOST=0.0.0.0 PORT=8080 yarn api
 ```
 
-- Every `/api/*` request needs `Authorization: Bearer <Firebase ID token>`; the server verifies it (signature, issuer, audience, expiry) and answers 401 otherwise. `/health` and the web page stay public.
+- Every `/api/*` request needs `Authorization: Bearer <Firebase ID token>` (or a personal API key, `od_...`, see above); the server verifies it (signature, issuer, audience, expiry) and answers 401 otherwise. `/health` and the web page stay public.
 - Each user's configuration is kept apart, in the Firestore collection `userConfigs` (one document per user id). A user who never saved anything gets the example data of `config/*.js`. The server needs Firestore access: on a Google Cloud machine it uses the machine's own credentials; elsewhere set `GOOGLE_APPLICATION_CREDENTIALS`.
 - **Close that collection to browsers** in the Firestore security rules (only the server writes it): `match /userConfigs/{doc} { allow read, write: if false; }`.
 - Each calculation runs in its own process with the requesting user's configuration; jobs can only be read or cancelled by the user who started them.

@@ -20,6 +20,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // API keys (only the hash of each one): written and read only by the server
+    match /apiKeys/{document} {
+      allow read, write: if false;
+    }
+
     // Anything else: nobody
     match /{document=**} {
       allow read, write: if false;
