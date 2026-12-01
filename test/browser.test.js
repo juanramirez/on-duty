@@ -2,14 +2,14 @@ import {spawn} from 'node:child_process';
 import {existsSync, mkdtempSync, rmSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createServer} from '../lib/server.js';
 import {createCredits} from '../lib/credits.js';
 import {createApiKeys} from '../lib/api-keys.js';
-import {createUserConfigStore} from '../lib/user-config-store.js';
+import {createLocalStore, createUserConfigStore} from '../lib/user-config-store.js';
 import {createMemoryApiKeysBackend, createMemoryBackend, createMemoryCreditsBackend} from '../lib/stores/memory.js';
 import {AuthError} from '../lib/auth.js';
-import {smallConfig} from './helpers.js';
+import {copyConfigDir, smallConfig} from './helpers.js';
 
 // The snap Chromium can only write to non-hidden folders of the home, hence the profile name.
 // The webapp in a real browser (headless Chromium driven over the DevTools protocol). Skipped where there is no Chromium.
@@ -20,7 +20,7 @@ const describeIfBrowser = CHROMIUM ? describe : describe.skip;
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 describeIfBrowser('the webapp in a browser', () => {
-    let server, base, browser, profile, socket, nextId = 1;
+    let server, base, browser, profile, socket, nextId = 1, configCopy;
     const pending = new Map();
 
     const send = (method, params = {}) => new Promise((resolve, reject) => {
@@ -47,7 +47,8 @@ describeIfBrowser('the webapp in a browser', () => {
 
     const open = async (options = {}) => {
         if (server) await new Promise(resolve => server.close(resolve));
-        server = createServer(options);
+        // Without a store of its own the server is the local one, which saves into config/*.js: here it saves into a copy
+        server = createServer({store: createLocalStore({dir: pathToFileURL(`${configCopy}/`)}), ...options});
         await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
         base = `http://127.0.0.1:${server.address().port}`;
         await send('Page.navigate', {url: base});
@@ -59,6 +60,7 @@ describeIfBrowser('the webapp in a browser', () => {
     };
 
     beforeAll(async () => {
+        configCopy = copyConfigDir();
         profile = mkdtempSync(join(homedir(), 'onduty-browser-test-'));
         const port = 9300 + Math.floor(Math.random() * 500);
         browser = spawn(CHROMIUM, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--lang=en', 'about:blank'], {stdio: 'ignore'});
@@ -92,6 +94,7 @@ describeIfBrowser('the webapp in a browser', () => {
         if (server) await new Promise(resolve => server.close(resolve));
         await sleep(500);
         if (profile) rmSync(profile, {recursive: true, force: true});
+        if (configCopy) rmSync(configCopy, {recursive: true, force: true});
     });
 
     it('crosses out the price in red and says it is free while it is a beta', async () => {

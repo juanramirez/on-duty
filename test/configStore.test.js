@@ -31,3 +31,27 @@ describe('warnings about a configuration that can be saved', () => {
         expect(getConfigWarningsFor({doctors: [{id: 'a'}, {id: 'b'}], algorithm: {}})).toEqual([]);
     });
 });
+
+describe('where the local configuration is saved', () => {
+    it('saves into the folder it is given and leaves config/*.js alone', async () => {
+        const {readFileSync, rmSync} = await import('node:fs');
+        const {fileURLToPath, pathToFileURL} = await import('node:url');
+        const {createLocalStore} = await import('../lib/user-config-store.js');
+        const {copyConfigDir} = await import('./helpers.js');
+
+        const real = fileURLToPath(new URL('../config/', import.meta.url));
+        const copy = copyConfigDir();
+        const before = readFileSync(`${real}algorithm.js`, 'utf8');
+
+        try {
+            const store = createLocalStore({dir: pathToFileURL(`${copy}/`)});
+            const config = await store.get();      // (reading it back after saving is not possible here: Jest caches the modules it imported)
+            const saved = await store.save('local', {...config, algorithm: {...config.algorithm, populationSize: config.algorithm.populationSize + 1}});
+
+            expect(readFileSync(`${copy}/algorithm.js`, 'utf8')).toContain(`populationSize = ${saved.algorithm.populationSize};`);
+            expect(readFileSync(`${real}algorithm.js`, 'utf8')).toBe(before);
+        } finally {
+            rmSync(copy, {recursive: true, force: true});
+        }
+    });
+});
