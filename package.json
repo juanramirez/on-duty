@@ -15,7 +15,8 @@
   "scripts": {
     "start": "node .",
     "api": "node --watch lib/server.js",
-    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
+    "test": "node scripts/run-tests.mjs",
+    "test:browser": "node scripts/run-tests.mjs test/browser.test.js",
     "lint": "eslint .",
     "build:web": "node scripts/build-web.mjs"
   },

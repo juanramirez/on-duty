@@ -103,8 +103,12 @@ Not done yet: limits on how much CPU a user can ask for (population size, genera
 ## Running tests
 
 ```bash
-yarn test
+yarn test                        # everything: first all but the browser tests, in parallel, then those alone
+yarn test:browser                # only the webapp in a real Chromium (skipped where there is none)
+yarn test test/cli.test.js       # arguments go straight to Jest
 ```
+
+The browser tests wait on timers and a real browser, so they run on their own: beside the CPU-heavy suites, on a machine short of memory, they used to time out at random.
 
 ## Configuration
 
