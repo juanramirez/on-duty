@@ -34,11 +34,30 @@
     </style>
 </head>
 <body class="min-h-screen bg-mist text-ink antialiased">
+    <!-- Shared by the logos of the landing and of the header: the mask that makes their pulse line sweep like a monitor. It lives here,
+         outside anything that gets hidden, because a browser does not draw a mask that is defined inside a display:none element. -->
+    <svg id="logo-defs" width="0" height="0" class="absolute" aria-hidden="true">
+        <defs>
+            <linearGradient id="logo-trail" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#333333"/><stop offset=".9" stop-color="#ffffff"/><stop offset=".9" stop-color="#000000"/><stop offset="1" stop-color="#000000"/>
+            </linearGradient>
+            <mask id="logo-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+                <g class="logo-sweep">
+                    <rect x="-64" y="0" width="64" height="64" fill="url(#logo-trail)"/>
+                    <rect x="0" y="0" width="64" height="64" fill="url(#logo-trail)"/>
+                </g>
+            </mask>
+        </defs>
+    </svg>
     <main class="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:px-8">
         <header class="border-b border-line pb-5">
             <div class="flex items-center justify-between gap-4">
                 <div class="flex items-center gap-2">
-                    <img src="/vendor/logo.svg" alt="" class="h-7 w-7 shrink-0">
+                    <svg id="brand-logo" viewBox="0 0 64 64" role="img" aria-label="Pulso logo" class="h-14 w-14 shrink-0">
+                <rect x="2" y="2" width="60" height="60" rx="16" fill="#b91c1c"/>
+                <path d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
+                <path class="logo-trace" mask="url(#logo-mask)" d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
                     <p class="text-sm font-semibold uppercase tracking-wide text-accent">PULSO</p>
                     <span id="pricing-tier-badge" class="hidden rounded-full bg-slate-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
                     <span id="version-badge" class="hidden rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
@@ -206,17 +225,6 @@
         <section id="gate" class="hidden mx-auto my-auto flex w-full max-w-sm flex-col items-center py-10 text-center">
             <!-- The same drawing as /vendor/logo.svg (a test keeps them equal), inline so that its pulse line can sweep like a monitor -->
             <svg id="gate-logo" viewBox="0 0 64 64" role="img" aria-label="Pulso logo" class="h-24 w-24 drop-shadow-lg">
-                <defs>
-                    <linearGradient id="logo-trail" x1="0" x2="1" y1="0" y2="0">
-                        <stop offset="0" stop-color="#333333"/><stop offset=".9" stop-color="#ffffff"/><stop offset=".9" stop-color="#000000"/><stop offset="1" stop-color="#000000"/>
-                    </linearGradient>
-                    <mask id="logo-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
-                        <g class="logo-sweep">
-                            <rect x="-64" y="0" width="64" height="64" fill="url(#logo-trail)"/>
-                            <rect x="0" y="0" width="64" height="64" fill="url(#logo-trail)"/>
-                        </g>
-                    </mask>
-                </defs>
                 <rect x="2" y="2" width="60" height="60" rx="16" fill="#b91c1c"/>
                 <path d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
                 <path class="logo-trace" mask="url(#logo-mask)" d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>

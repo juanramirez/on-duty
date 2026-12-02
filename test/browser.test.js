@@ -141,11 +141,11 @@ describeIfBrowser('the webapp in a browser', () => {
 
             // The tooltip takes the colour of the constraint, with a text that can be read on it
             await evaluate(`document.querySelector('#schedule-grid [data-tooltip-tone=hard]').dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))`);
-            const hard = await evaluate(`(() => { const tip = [...document.body.children].find(node => node.className.includes('pointer-events-none')); return {display: tip.style.display, classes: tip.className}; })()`);
+            const hard = await evaluate(`(() => { const tip = [...document.body.children].find(node => node.classList.contains('pointer-events-none')); return {display: tip.style.display, classes: tip.className}; })()`);
             expect(hard.display).toBe('block');
             expect(hard.classes).toMatch(/bg-red-700 text-white/);
             await evaluate(`document.querySelector('#schedule-grid [data-tooltip-tone=soft]').dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))`);
-            expect(await evaluate(`[...document.body.children].find(node => node.className.includes('pointer-events-none')).className`)).toMatch(/bg-amber-200 text-slate-900/);
+            expect(await evaluate(`[...document.body.children].find(node => node.classList.contains('pointer-events-none')).className`)).toMatch(/bg-amber-200 text-slate-900/);
         } finally {
             await evaluate(`document.querySelector('#stop-button').click()`).catch(() => {});
         }
@@ -223,14 +223,16 @@ describeIfBrowser('the webapp in a browser', () => {
             await send('Emulation.setDeviceMetricsOverride', {width: 1100, height: 900, deviceScaleFactor: 1, mobile: false});
             // The pulse line of the logo sweeps for ever, like a monitor: the mask that hides and shows the trace never stops moving, and it
             // is a loop without a seam (two copies of the gradient, shifted by exactly one width of the logo)
-            const sweep = `getComputedStyle(document.querySelector('#gate-logo .logo-sweep'))`;
+            const sweep = `getComputedStyle(document.querySelector('#logo-defs .logo-sweep'))`;
             expect(await evaluate(`${sweep}.animationName`)).toBe('logo-sweep');
             expect(await evaluate(`${sweep}.animationIterationCount`)).toBe('infinite');
             expect(await evaluate(`${sweep}.animationTimingFunction`)).toBe('linear');
             const first = await evaluate(`${sweep}.transform`);
             await waitUntil(`${sweep}.transform !== ${JSON.stringify(first)}`, 'the pulse line to move');
-            expect(await evaluate(`[...document.querySelectorAll('#gate-logo .logo-sweep rect')].map(rect => rect.getAttribute('x') + ':' + rect.getAttribute('width')).join(' ')`)).toBe('-64:64 0:64');
+            expect(await evaluate(`[...document.querySelectorAll('#logo-defs .logo-sweep rect')].map(rect => rect.getAttribute('x') + ':' + rect.getAttribute('width')).join(' ')`)).toBe('-64:64 0:64');
             expect(await evaluate(`document.querySelector('#gate-logo').viewBox.baseVal.width`)).toBe(64);
+            // The mask is drawn from outside the landing, so that the header can use it too
+            expect(await evaluate(`['#gate-logo', '#brand-logo'].map(id => document.querySelector(id + ' .logo-trace').getAttribute('mask'))`)).toEqual(['url(#logo-mask)', 'url(#logo-mask)']);
             // There is no separate pulse line any more
             expect(await evaluate(`document.querySelector('#gate-ecg')`)).toBeNull();
             expect(await evaluate(`document.documentElement.scrollHeight <= document.documentElement.clientHeight`)).toBe(true);
@@ -393,6 +395,11 @@ describeIfBrowser('the webapp in a browser', () => {
             await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
             await evaluate(`handleAuthState({getIdToken: async () => 'token-ana', email: 'ana@example.com', displayName: 'Ana Pérez', photoURL: ''})`);
             await waitUntil(`!document.querySelector('#user-menu').classList.contains('hidden')`, 'the user button');
+
+            // The logo of the header: much bigger than it was (56 px, it was 28), the same drawing as the file, and its pulse line sweeps too
+            expect(await evaluate(`document.querySelector('#brand-logo').getBoundingClientRect().width`)).toBe(56);
+            expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.text()).then(file => file.includes('d="' + document.querySelector('#brand-logo .logo-trace').getAttribute('d') + '"'))`)).toBe(true);
+            expect(await evaluate(`getComputedStyle(document.querySelector('#logo-defs .logo-sweep')).animationName`)).toBe('logo-sweep');
 
             expect(await evaluate(`document.querySelector('#user-toggle').tagName`)).toBe('BUTTON');
             expect(await evaluate(`document.querySelector('#user-toggle').textContent.replace(/\\s+/g, ' ').trim()`)).toBe('AP Ana Pérez');
