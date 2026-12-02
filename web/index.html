@@ -94,13 +94,13 @@
                                     </select>
                                 </label>
                             </div>
-                            <div id="signout-container" class="hidden mt-3 grid gap-2 border-t border-line pt-3">
+                            <div id="signout-container" class="hidden mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-line pt-3">
                                 <details id="invites-panel" class="hidden rounded-md border border-line bg-white px-3 py-2 text-sm">
                                     <summary id="label-invites" class="cursor-pointer font-semibold text-slate-700"></summary>
                                     <p id="invites-help" class="mt-2 text-xs text-slate-500"></p>
                                     <p id="invites-quota" class="mt-1 text-xs font-semibold text-slate-600"></p>
-                                    <ul id="invites-list" class="mt-2 grid gap-1"></ul>
-                                    <form id="invites-form" class="mt-2 grid gap-2">
+                                    <ul id="invites-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
+                                    <form id="invites-form" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
                                         <input id="invites-name" type="text" maxlength="60" required class="h-9 min-w-0 rounded-md border border-line bg-white px-2 text-sm outline-none focus:ring-4 focus:ring-pine/20">
                                         <label id="invites-grants-wrap" class="hidden flex items-center gap-2 text-xs text-slate-600">
                                             <span id="label-invites-grants"></span>
@@ -115,13 +115,13 @@
                                     </div>
                                     <div id="invites-admin" class="hidden mt-3 border-t border-line pt-2">
                                         <p id="label-members" class="text-xs font-semibold text-slate-700"></p>
-                                        <ul id="members-list" class="mt-1 grid gap-1"></ul>
+                                        <ul id="members-list" class="mt-1 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
                                     </div>
                                 </details>
                                 <details id="keys-panel" class="rounded-md border border-line bg-white px-3 py-2 text-sm">
                                     <summary id="label-keys" class="cursor-pointer font-semibold text-slate-700">API keys</summary>
                                     <p id="keys-help" class="mt-2 text-xs text-slate-500"></p>
-                                    <ul id="keys-list" class="mt-2 grid gap-1"></ul>
+                                    <ul id="keys-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
                                     <form id="keys-form" class="mt-2 flex gap-2">
                                         <input id="keys-name" type="text" maxlength="60" required class="h-9 min-w-0 flex-1 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-pine/30 transition focus:ring-4">
                                         <button id="keys-create" type="submit" class="rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20">Create</button>

@@ -209,6 +209,31 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await members.isMember('bob')).toBe(false);
         }, 120000);
 
+        // Regression: opened, the Invitations box was wider than the settings menu that holds it (a long link, members with their quota inputs)
+        it('keeps the open invitations panel inside the settings menu', async () => {
+            await withRegistration();
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
+            await signInAs('root');
+            await evaluate(`request('/api/me').then(info => { me = info; hideGate(); renderInviteQuota(); })`);
+            await waitUntil(`!document.querySelector('#invites-panel').classList.contains('hidden')`, 'the invitations panel');
+            await evaluate(`document.querySelector('#signout-container').classList.remove('hidden'); document.querySelector('#api-toggle').click(); document.querySelector('#invites-panel').open = true`);
+            await waitUntil(`document.querySelector('#invites-list').textContent.includes('No invitations yet.')`, 'the list');
+            await evaluate(`document.querySelector('#invites-name').value = 'A person with quite a long name to make the row wide'; document.querySelector('#invites-create').click()`);
+            await waitUntil(`!document.querySelector('#invites-new').classList.contains('hidden')`, 'the link');
+            await waitUntil(`document.querySelector('#members-list').children.length > 0`, 'the members');
+
+            // Inside the menu that holds it (its padding included), and the page gets no horizontal scroll because of it
+            const edges = await evaluate(`(() => {
+                const inner = document.querySelector('#api-panel').getBoundingClientRect();
+                const limit = inner.right - parseFloat(getComputedStyle(document.querySelector('#api-panel')).paddingRight);
+                const sticking = [...document.querySelectorAll('#signout-container *')].filter(node => node.getClientRects().length > 0)
+                    .filter(node => node.getBoundingClientRect().right > limit + 0.5).map(node => node.id || node.tagName);
+                const scrolls = document.documentElement.scrollWidth > document.documentElement.clientWidth ? ['page scrolls sideways'] : [];
+                return [...sticking, ...scrolls];
+            })()`);
+            expect(edges).toEqual([]);
+        }, 120000);
+
         it('lets an administrator create an invitation and shows its link once', async () => {
             await withRegistration();
             await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
