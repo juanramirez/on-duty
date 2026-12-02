@@ -216,3 +216,34 @@ describe('without credits (local development)', () => {
         expect(job.billing).toBeNull();
     });
 });
+
+// PAYMENTS_ENABLED=false: the service is free, whatever credits are configured
+describe('with payments turned off', () => {
+    beforeEach(() => start({payments: false, workerFile: SLOW_WORKER}));
+
+    it('says there are no payments: no balance, no price, and /api/config tells the webapp to show nothing', async () => {
+        expect(await json(await call('ana', '/api/credits'))).toEqual({enabled: false});
+        expect(await json(await call('ana', '/api/quote?month=2026-12'))).toMatchObject({enabled: false, payments: false, price: 0, minimum: 0, balance: null, affordable: true, allowed: true});
+        expect((await json(await call('ana', '/api/config'))).payments).toBe(false);
+    });
+
+    it('reserves and charges nothing (the credits it would have are untouched)', async () => {
+        const response = await begin('ana');
+        const job = await json(response);
+        expect(response.status).toBe(202);
+        expect(job.price).toBe(0);
+        await call('ana', `/api/schedule-jobs/${job.id}/cancel`, {method: 'POST'});
+
+        expect(await credits.balance('ana')).toBe(10);       // only the gift this very call gives: nothing was held
+        expect((await credits.ledger('ana')).map(entry => entry.type)).toEqual(['grant']);
+        expect((await call('ana', '/api/admin/grant', {method: 'POST', body: {uid: 'ana', amount: 5}})).status).toBe(403);
+    });
+});
+
+describe('with payments on (the default)', () => {
+    beforeEach(() => start());
+
+    it('tells /api/config that there are payments', async () => {
+        expect((await json(await call('ana', '/api/config'))).payments).toBe(true);
+    });
+});

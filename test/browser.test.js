@@ -319,6 +319,22 @@ describeIfBrowser('the webapp in a browser', () => {
                 await waitUntil(`document.querySelector('#credits-balance').textContent === 'Credits: 9'`, 'the new balance');
             }, 120000);
 
+            // PAYMENTS_ENABLED=false: a free service, with no trace of prices, credits or top-ups
+            it('shows nothing about credits or prices when payments are turned off', async () => {
+                const credits = createCredits({backend: createMemoryCreditsBackend(), giftCredits: 10});
+                await signedIn({credits, payments: false});
+                await evaluate(`loadConfig().then(() => refreshCredits())`);
+                await waitUntil(`configState && configState.payments === false`, 'the configuration');
+                await evaluate(`updatePrice()`);
+
+                const hidden = (id) => evaluate(`document.querySelector('${id}').classList.contains('hidden')`);
+                expect(await hidden('#credits-balance')).toBe(true);
+                expect(await hidden('#credits-box')).toBe(true);
+                expect(await hidden('#price-estimate')).toBe(true);
+                expect(await hidden('#pricing-tier-badge')).toBe(true);
+                expect(await credits.ledger('ann')).toEqual([]);
+            }, 120000);
+
             it('says so when there are not enough credits', async () => {
                 await withCredits(0);
                 await evaluate(`document.querySelector('#generate-button').click()`);

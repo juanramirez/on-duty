@@ -98,6 +98,7 @@ HOST=0.0.0.0 PORT=8080 yarn api
 - **Close that collection to browsers** in the Firestore security rules (only the server writes it): `match /userConfigs/{doc} { allow read, write: if false; }`.
 - Each calculation runs in its own process with the requesting user's configuration; jobs can only be read or cancelled by the user who started them.
 - `ALLOWED_ORIGINS` lists the origins allowed to call the API from a browser; no origin is allowed until it is set.
+- `PAYMENTS_ENABLED=true` (also `1`, `yes`, `on`) turns the payments on. Anything else, or unset, leaves the service completely free: no credits are kept, charged or shown (no balance, price or top-up in the webapp; `GET /api/quote` answers `enabled: false`, price 0).
 - While `beta = true` in `config/pricing.js`, the webapp shows the estimated price crossed out with "Free during the beta".
 
 Not done yet: limits on how much CPU a user can ask for (population size, generations, jobs at once) and who may log in at all (invitations).

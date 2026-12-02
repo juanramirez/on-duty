@@ -1587,7 +1587,7 @@
 
             const tierLabel = t.pricingTierLabels[configState.pricingTier] ?? configState.pricingTier;
             el.pricingTierBadge.textContent = tierLabel ?? '';
-            el.pricingTierBadge.classList.toggle('hidden', !tierLabel || configState.beta === true);
+            el.pricingTierBadge.classList.toggle('hidden', !tierLabel || configState.beta === true || configState.payments === false);
             if (configState.version) {
                 const major = parseInt(configState.version, 10);
                 const versionLabel = major >= 1 ? `v${configState.version}` : 'beta';
@@ -2045,6 +2045,13 @@
 
         const updatePrice = async () => {
             if (!configState) return;
+            // Free service (payments off): nothing about prices or credits
+            if (configState.payments === false) {
+                el.priceEstimate.classList.add('hidden');
+                el.creditsBox.classList.add('hidden');
+                el.creditsBalance.classList.add('hidden');
+                return;
+            }
             const thisRequest = ++quoteRequest;
             let quote;
             try {
@@ -2282,6 +2289,12 @@
             const target = e.target.closest('[data-tooltip]');
             if (!target) return;
             floatingTooltip.textContent = target.dataset.tooltip;
+            // Constraint tooltips take the colour of what they report; the text keeps a strong contrast on each
+            const tone = {
+                hard: 'bg-red-700 text-white',
+                soft: 'bg-amber-200 text-slate-900'
+            }[target.dataset.tooltipTone] || 'bg-slate-800 text-white';
+            floatingTooltip.className = `fixed z-50 max-w-xs whitespace-pre-line rounded-md px-3 py-2 text-xs leading-relaxed shadow-lg pointer-events-none ${tone}`;
             floatingTooltip.style.display = 'block';
         });
 
@@ -2289,12 +2302,6 @@
             if (!e.relatedTarget?.closest('[data-tooltip]')) {
                 floatingTooltip.style.display = 'none';
             }
-            // Constraint tooltips take the colour of what they report; the text keeps a strong contrast on each
-            const tone = {
-                hard: 'bg-red-700 text-white',
-                soft: 'bg-amber-200 text-slate-900'
-            }[target.dataset.tooltipTone] || 'bg-slate-800 text-white';
-            floatingTooltip.className = `fixed z-50 max-w-xs whitespace-pre-line rounded-md px-3 py-2 text-xs leading-relaxed shadow-lg pointer-events-none ${tone}`;
         });
 
         document.addEventListener('mousemove', (e) => {
