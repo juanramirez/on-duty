@@ -209,6 +209,22 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await members.isMember('bob')).toBe(false);
         }, 120000);
 
+        it('tells a member with a quota how many invitations they will have left after creating one', async () => {
+            await withRegistration();
+            await members.redeem('ana', (await members.createInvitation('root', {label: 'Ana', grants: 3})).token);
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
+            await signInAs('ana');
+            await evaluate(`request('/api/me').then(info => { me = info; hideGate(); renderInviteQuota(); })`);
+            await waitUntil(`document.querySelector('#invites-after').textContent`, 'the notice');
+            expect(await evaluate(`document.querySelector('#invites-after').textContent`)).toBe('After creating it you will have 2 left.');
+
+            await evaluate(`document.querySelector('#invites-panel').open = true`);
+            await waitUntil(`document.querySelector('#invites-list').textContent.includes('No invitations yet.')`, 'the list');
+            await evaluate(`document.querySelector('#invites-name').value = 'Bob'; document.querySelector('#invites-create').click()`);
+            await waitUntil(`document.querySelector('#invites-after').textContent.includes('1 left')`, 'the notice to change');
+            expect(await evaluate(`document.querySelector('#invites-after').textContent`)).toBe('After creating it you will have 1 left.');
+        }, 120000);
+
         // Regression: opened, the Invitations box was wider than the settings menu that holds it (a long link, members with their quota inputs)
         it('keeps the open invitations panel inside the settings menu', async () => {
             await withRegistration();
@@ -251,6 +267,8 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`document.querySelector('#invites-list').textContent`)).toBe('Cat · pendingRevoke');
             const token = decodeURIComponent(link.split('?invite=')[1]);
             expect(await members.check(token)).toMatchObject({valid: true});
+
+            expect(await evaluate(`document.querySelector('#invites-after').textContent`)).toBe('As an administrator you have no limit: creating it does not use anything up.');
 
             // Closing the panel hides the link that was shown
             await evaluate(`document.querySelector('#invites-panel').open = false`);

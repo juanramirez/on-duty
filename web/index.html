@@ -107,6 +107,7 @@
                                             <span id="label-invites-grants"></span>
                                             <input id="invites-grants" type="number" min="0" max="1000" step="1" value="0" class="h-8 w-20 rounded-md border border-line px-2 text-sm">
                                         </label>
+                                        <p id="invites-after" class="text-xs font-semibold text-slate-600" role="status"></p>
                                         <button id="invites-create" type="submit" class="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"></button>
                                     </form>
                                     <div id="invites-new" class="hidden mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
@@ -760,6 +761,7 @@
                 invites: 'Invitations',
                 invitesHelp: 'Each invitation is for one person, works once and expires in 14 days. Its link is shown only when it is created.',
                 invitesQuota: (remaining) => remaining === null ? 'As an administrator you can create as many as you need.' : `You can create ${remaining} more.`,
+                invitesAfter: (remaining) => remaining === null ? 'As an administrator you have no limit: creating it does not use anything up.' : `After creating it you will have ${remaining} left.`,
                 invitesNone: 'No invitations yet.',
                 inviteNote: 'Name or email',
                 inviteNoteHelp: 'Who is it for? Just a note for you, so you can tell the invitations apart: the person never sees it.',
@@ -995,6 +997,7 @@
                 invites: 'Invitaciones',
                 invitesHelp: 'Cada invitación es para una persona, sirve una sola vez y caduca a los 14 días. Su enlace solo se muestra al crearla.',
                 invitesQuota: (remaining) => remaining === null ? 'Como administrador puedes crear todas las que necesites.' : `Puedes crear ${remaining} más.`,
+                invitesAfter: (remaining) => remaining === null ? 'Como administrador no tienes límite: crearla no gasta nada.' : `Al crearla te quedarán ${remaining}.`,
                 invitesNone: 'Aún no hay invitaciones.',
                 inviteNote: 'Nombre o correo',
                 inviteNoteHelp: '¿Para quién es? Es solo una nota para ti, para distinguir las invitaciones: la persona invitada no la ve.',
@@ -2509,6 +2512,7 @@
             name: document.querySelector('#invites-name'),
             grantsWrap: document.querySelector('#invites-grants-wrap'),
             grants: document.querySelector('#invites-grants'),
+            after: document.querySelector('#invites-after'),
             fresh: document.querySelector('#invites-new'),
             freshNote: document.querySelector('#invites-new-note'),
             freshValue: document.querySelector('#invites-new-value'),
@@ -2641,6 +2645,8 @@
             inv.grantsWrap.classList.toggle('hidden', !me?.isAdmin);
             inv.quota.textContent = show ? t.invitesQuota(me.isAdmin ? null : me.invitations.remaining) : '';
             inv.form.classList.toggle('hidden', !show || !me.canInvite);
+            // What is left once this one is created (the invitations it gives the person are the administrator's gift, not taken from anyone)
+            inv.after.textContent = show && me.canInvite ? t.invitesAfter(me.isAdmin ? null : me.invitations.remaining - 1) : '';
         };
 
         const renderInvitations = (invitations) => {
