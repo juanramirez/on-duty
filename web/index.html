@@ -94,7 +94,7 @@
                     <div id="user-menu" class="hidden relative flex items-center gap-2">
                         <span id="credits-balance" class="hidden rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold text-accent"></span>
                         <button id="user-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-panel" class="flex h-10 items-center gap-2 rounded-md bg-accent py-0 pl-1.5 pr-2.5 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30">
-                            <img id="user-avatar" class="h-7 w-7 shrink-0 rounded-full object-cover ring-2 ring-white/80" src="" alt="">
+                            <img id="user-avatar" referrerpolicy="no-referrer" class="hidden h-7 w-7 shrink-0 rounded-full object-cover ring-2 ring-white/80" src="" alt="">
                             <span id="user-initials" class="hidden h-7 w-7 shrink-0 rounded-full bg-white flex items-center justify-center text-xs font-bold text-accent"></span>
                             <span id="user-name" class="hidden max-w-[10rem] truncate sm:block"></span>
                             <svg id="user-chevron" class="h-4 w-4 shrink-0 text-white/80 transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -2874,16 +2874,25 @@
             if (user) {
                 const initials = (user.displayName || user.email || '?')
                     .split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-                el.userInitials.textContent = initials;
-                el.userInitials.classList.add('hidden');
-                el.userAvatar.classList.remove('hidden');
-                el.userAvatar.alt = initials;
-                el.userAvatar.onerror = () => {
-                    el.userAvatar.classList.add('hidden');
-                    el.userInitials.classList.remove('hidden');
+                // The initials show until the photo has really loaded (no broken image in between), and stay if it cannot. Google's photos
+                // are asked for without a Referer (referrerpolicy="no-referrer" on the image): with one, they answer 403/429 now and then.
+                // One retry, since that is often just a busy moment.
+                const showInitials = (initialsShown) => {
+                    el.userInitials.classList.toggle('hidden', !initialsShown);
+                    el.userAvatar.classList.toggle('hidden', initialsShown);
                 };
-                el.userAvatar.src = user.photoURL || '';
-                if (!user.photoURL) el.userAvatar.onerror();
+                el.userInitials.textContent = initials;
+                el.userAvatar.alt = initials;
+                showInitials(true);
+                let retried = false;
+                el.userAvatar.onload = () => showInitials(false);
+                el.userAvatar.onerror = () => {
+                    showInitials(true);
+                    if (retried || !user.photoURL) return;
+                    retried = true;
+                    setTimeout(() => { el.userAvatar.src = ''; el.userAvatar.src = user.photoURL; }, 1500);
+                };
+                if (user.photoURL) el.userAvatar.src = user.photoURL;
                 // Only the first name, like a button should have (the full name is in the account menu's data)
                 el.userName.textContent = user.displayName ? user.displayName.trim().split(/\s+/)[0] : (user.email || '').split('@')[0];
                 el.historyPanel.classList.remove('hidden');

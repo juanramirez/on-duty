@@ -452,6 +452,32 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`document.querySelector('#user-panel').classList.contains('hidden')`)).toBe(true);
         }, 120000);
 
+        // Google's photo is the avatar; the initials only while it loads and if it cannot (it asks for the photo without a Referer, which
+        // Google's servers need now and then)
+        it('shows the photo as the avatar, and the initials only when it cannot load', async () => {
+            await withRegistration();
+            await members.redeem('ana', (await members.createInvitation('root', {label: 'Ana'})).token);
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
+            const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+            const enter = (photoURL) => evaluate(`handleAuthState({getIdToken: async () => 'token-ana', email: 'ana@example.com', displayName: 'Ana Pérez', photoURL: ${JSON.stringify(photoURL)}})`);
+            const shown = () => evaluate(`({avatar: !document.querySelector('#user-avatar').classList.contains('hidden'), initials: !document.querySelector('#user-initials').classList.contains('hidden')})`);
+
+            await enter(png);
+            await waitUntil(`!document.querySelector('#user-avatar').classList.contains('hidden')`, 'the photo');
+            expect(await shown()).toEqual({avatar: true, initials: false});
+            expect(await evaluate(`document.querySelector('#user-avatar').referrerPolicy`)).toBe('no-referrer');
+
+            // A photo that cannot be loaded (after its retry), or none at all: the initials
+            await enter('http://127.0.0.1:1/nobody.png');
+            await waitUntil(`!document.querySelector('#user-initials').classList.contains('hidden')`, 'the initials');
+            expect(await shown()).toEqual({avatar: false, initials: true});
+            await sleep(2200);
+            expect(await shown()).toEqual({avatar: false, initials: true});
+            await enter('');
+            expect(await shown()).toEqual({avatar: false, initials: true});
+            expect(await text('#user-initials')).toBe('AP');
+        }, 120000);
+
         it('lets an administrator create an invitation and shows its link once', async () => {
             await withRegistration();
             await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
