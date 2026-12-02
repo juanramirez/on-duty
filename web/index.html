@@ -58,9 +58,12 @@
                 <path d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
                 <path class="logo-trace" mask="url(#logo-mask)" d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-                    <p id="brand-name" class="text-2xl font-bold uppercase tracking-wider text-accent">PULSO</p>
+                    <!-- The name as on the landing (mixed case, bold, tight, dark), with the badge hanging off its right, smaller -->
+                    <div class="relative">
+                        <p id="brand-name" class="text-3xl font-bold tracking-tight text-ink">Pulso</p>
+                        <span id="version-badge" class="absolute left-full top-1 ml-1.5 hidden rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white"></span>
+                    </div>
                     <span id="pricing-tier-badge" class="hidden rounded-full bg-slate-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
-                    <span id="version-badge" class="hidden rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
                 </div>
                 <div class="flex flex-col items-end gap-2">
                 <div class="flex shrink-0 items-center gap-3">
@@ -2632,8 +2635,9 @@
                 const info = await request('/api/public-config');
                 loginRequired = info.loginRequired === true;
                 if (info.version) {
-                    gate.badge.textContent = parseInt(info.version, 10) >= 1 ? `v${info.version}` : 'beta';
-                    gate.badge.classList.remove('hidden');
+                    // The badge of the landing and the one of the header, from the same place and before anybody has signed in
+                    const label = parseInt(info.version, 10) >= 1 ? `v${info.version}` : 'beta';
+                    for (const badge of [gate.badge, el.versionBadge]) { badge.textContent = label; badge.classList.remove('hidden'); }
                 }
             } catch { loginRequired = false; }
             if (loginRequired && gate.box.classList.contains('hidden')) {

@@ -400,8 +400,18 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`document.querySelector('#brand-logo').getBoundingClientRect().width`)).toBe(56);
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.text()).then(file => file.includes('d="' + document.querySelector('#brand-logo .logo-trace').getAttribute('d') + '"'))`)).toBe(true);
             expect(await evaluate(`getComputedStyle(document.querySelector('#logo-defs .logo-sweep')).animationName`)).toBe('logo-sweep');
-            // The name next to it is in proportion to the logo (24 px, it was 14)
-            expect(await evaluate(`getComputedStyle(document.querySelector('#brand-name')).fontSize`)).toBe('24px');
+            // The name next to it looks like the landing's (mixed case, bold, dark) and is in proportion to the logo (30 px)
+            expect(await text('#brand-name')).toBe('Pulso');
+            expect(await evaluate(`(() => { const style = getComputedStyle(document.querySelector('#brand-name')); return [style.fontSize, style.fontWeight, style.textTransform, style.color, style.fontFamily === getComputedStyle(document.querySelector('#gate-brand')).fontFamily]; })()`)).toEqual(['30px', '700', 'none', 'rgb(31, 41, 51)', true]);
+            // ...with the version badge hanging off its right, smaller than the landing's and with its top at the top of the line
+            const headerBadge = await evaluate(`(() => {
+                const badge = document.querySelector('#version-badge').getBoundingClientRect(), brand = document.querySelector('#brand-name').getBoundingClientRect();
+                const text = document.createRange(); text.selectNodeContents(document.querySelector('#brand-name'));
+                return {label: document.querySelector('#version-badge').textContent, size: getComputedStyle(document.querySelector('#version-badge')).fontSize, landingSize: getComputedStyle(document.querySelector('#gate-badge')).fontSize, rightOfName: badge.left >= text.getBoundingClientRect().right, topGap: Math.round(badge.top - brand.top)};
+            })()`);
+            expect(headerBadge).toMatchObject({label: 'beta', size: '10px', landingSize: '12px', rightOfName: true});
+            expect(headerBadge.topGap).toBeGreaterThanOrEqual(0);
+            expect(headerBadge.topGap).toBeLessThanOrEqual(10);
 
             expect(await evaluate(`document.querySelector('#user-toggle').tagName`)).toBe('BUTTON');
             expect(await evaluate(`document.querySelector('#user-toggle').textContent.replace(/\\s+/g, ' ').trim()`)).toBe('AP Ana Pérez');
