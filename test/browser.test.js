@@ -171,6 +171,14 @@ describeIfBrowser('the webapp in a browser', () => {
             await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
 
             expect(await visible('#app-content')).toBe(false);
+            // The landing has a blurred photo of a hospital behind it, which is really served
+            expect(await visible('#gate-backdrop')).toBe(true);
+            expect(await evaluate(`getComputedStyle(document.querySelector('#gate-backdrop > div')).filter`)).toMatch(/blur\(6px\)/);
+            expect(await evaluate(`fetch('/vendor/hospital.jpg').then(response => response.headers.get('content-type'))`)).toBe('image/jpeg');
+            expect(await evaluate(`new Promise(resolve => { const image = new Image(); image.onload = () => resolve(image.naturalWidth); image.onerror = () => resolve(0); image.src = '/vendor/hospital.jpg'; })`)).toBeGreaterThan(1000);
+            // Texts over the photo keep their contrast: darker than the usual grey subtitle and green label
+            expect(await evaluate(`getComputedStyle(document.querySelector('#page-subtitle')).color`)).toBe('rgb(30, 41, 59)');
+            expect(await evaluate(`getComputedStyle(document.querySelector('header p.text-pine')).color`)).toBe('rgb(17, 94, 89)');
             expect(await visible('#gate-google')).toBe(true);
             expect(await visible('#gate-token-box')).toBe(false);
             await evaluate(`document.querySelector('#gate-tab-register').click()`);
@@ -195,6 +203,7 @@ describeIfBrowser('the webapp in a browser', () => {
             await waitUntil(`document.querySelector('#gate').classList.contains('hidden')`, 'the gate to close');
 
             expect(await visible('#app-content')).toBe(true);
+            expect(await visible('#gate-backdrop')).toBe(false);
             expect(await members.isMember('ana')).toBe(true);
             expect(await evaluate(`localStorage.getItem('onDutyInvite')`)).toBeNull();
         }, 120000);

@@ -10,6 +10,10 @@
     <script src="/vendor/firebase-auth-compat.js"></script>
     <script src="/vendor/firebase-firestore-compat.js"></script>
     <style>
+        /* Over the photo of the login screen the grey subtitle needs to be darker */
+        body.gate-open #page-subtitle { color: #1e293b; }
+        body.gate-open header p.text-pine { color: #115e59; }
+        body.gate-open #page-subtitle a { color: #115e59; }
         @media (min-width: 1024px) {
             .sidebar-collapsed #layout-grid { grid-template-columns: 2.25rem minmax(0, 1fr); }
             .sidebar-collapsed #layout-grid > aside { padding: 0; }
@@ -172,8 +176,16 @@
 
         <section id="message" class="hidden mt-4 rounded-md border px-4 py-3 text-sm"></section>
 
+        <!-- The landing's background: a blurred photo of a hospital, behind everything while the login screen is shown -->
+        <div id="gate-backdrop" class="hidden pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+            <div class="absolute -inset-8 scale-105 bg-cover bg-center blur-[6px]" style="background-image: url('/vendor/hospital.jpg')"></div>
+            <div class="absolute inset-0 bg-white/45"></div>
+            <!-- The header's texts sit straight on the photo: a stronger veil there keeps them readable -->
+            <div class="absolute inset-x-0 top-0 h-60 bg-gradient-to-b from-white/95 via-white/90 to-white/0"></div>
+        </div>
+
         <!-- Login and registration: the service is by invitation, so nothing else is shown until the person is a member -->
-        <section id="gate" class="hidden mx-auto mt-10 w-full max-w-md rounded-md border border-line bg-white p-6 shadow-sm">
+        <section id="gate" class="hidden mx-auto mt-10 w-full max-w-md rounded-md border border-line bg-white/95 p-6 shadow-lg">
             <div class="flex gap-4 border-b border-line text-sm font-semibold">
                 <button id="gate-tab-login" type="button" class="-mb-px border-b-2 pb-2"></button>
                 <button id="gate-tab-register" type="button" class="-mb-px border-b-2 pb-2"></button>
@@ -2485,6 +2497,7 @@
 
         const gate = {
             box: document.querySelector('#gate'),
+            backdrop: document.querySelector('#gate-backdrop'),
             content: document.querySelector('#app-content'),
             tabLogin: document.querySelector('#gate-tab-login'),
             tabRegister: document.querySelector('#gate-tab-register'),
@@ -2538,8 +2551,14 @@
             history.replaceState({}, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
         }
 
+        // Behind registration the app is not shown, not even for an instant, while Firebase works out who is there (only the photo is)
         const publicConfigReady = (async () => {
             try { loginRequired = (await request('/api/public-config')).loginRequired === true; } catch { loginRequired = false; }
+            if (loginRequired && gate.box.classList.contains('hidden')) {
+                gate.content.classList.add('hidden');
+                gate.backdrop.classList.remove('hidden');
+                document.body.classList.add('gate-open');
+            }
         })();
 
         let tokenCheck = 0;
@@ -2562,6 +2581,8 @@
             const signedIn = Boolean(currentUser);
             const register = mode === 'register';
             gate.box.classList.remove('hidden');
+            gate.backdrop.classList.remove('hidden');
+            document.body.classList.add('gate-open');
             gate.content.classList.add('hidden');
             el.historyPanel.classList.add('hidden');
             el.signinButton.classList.add('hidden');
@@ -2583,6 +2604,8 @@
 
         const hideGate = () => {
             gate.box.classList.add('hidden');
+            gate.backdrop.classList.add('hidden');
+            document.body.classList.remove('gate-open');
             gate.content.classList.remove('hidden');
             el.signinButton.classList.toggle('hidden', Boolean(currentUser));
             el.emailSignin.classList.toggle('hidden', Boolean(currentUser));

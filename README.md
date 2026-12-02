@@ -109,6 +109,7 @@ In the service (with `FIREBASE_PROJECT_ID`) only registered members can use it; 
 - **Who invites:** the administrators (`ADMIN_UIDS`) without limit, in the "Invitations" panel of the settings menu. An administrator can also give each member a quota of invitations (the panel lists the members and their quota), or make an invitation carry a quota for the person who redeems it. Revoking an unused invitation gives it back.
 - People who were already using the service before this (they have saved data, API keys or credits) become members on their first visit, without an invitation. Administrators are members always.
 - REST: `GET /api/me`, `POST /api/register {token}`, `POST /api/invitations/check {token}` (public), `GET|POST /api/invitations`, `DELETE /api/invitations/:id`, `GET /api/admin/members`, `PUT /api/admin/members/:uid {inviteQuota}` (administrators). API keys cannot register, invite or change quotas (403 `login-required`).
+- The login screen has a blurred photo of a hospital bed with a nurse as its background (`web/vendor/hospital.jpg`, "Medical Care and Compassion in a Hospital Bed" by NUSF (Nova Ukraine), [CC0](https://commons.wikimedia.org/wiki/File:Medical_Care_and_Compassion_in_a_Hospital_Bed_provided_by_Nova_Ukraine.jpg), Wikimedia Commons; no credit is required).
 - `firestore.rules` lets only members use their own folder (history and preferences), so publish the rules together with this version.
 
 Not done yet: limits on how much CPU a user can ask for (population size, generations, jobs at once).
