@@ -252,6 +252,8 @@ describeIfBrowser('the webapp in a browser', () => {
             await evaluate(`[...document.querySelectorAll('#gate-links button')].find(button => button.textContent === 'I already have an account').click()`);
             expect(await visible('#gate-signin')).toBe(true);
             expect(await visible('#gate-google')).toBe(true);
+            // The Google button carries Google's mark, as the header's sign-in does, and its label is still there
+            expect(await evaluate(`[document.querySelectorAll('#gate-google svg path').length, document.querySelector('#gate-google-label').textContent]`)).toEqual([4, 'Continue with Google']);
             expect(await visible('#gate-code-form')).toBe(false);
             expect(await text('#gate-title')).toBe('Sign in with the account you registered with:');
             await evaluate(`[...document.querySelectorAll('#gate-links button')].find(button => button.textContent === 'I have an invitation').click()`);
