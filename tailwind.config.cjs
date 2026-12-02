@@ -7,7 +7,7 @@ module.exports = {
                 ink: '#1f2933',
                 line: '#d8dee7',
                 mist: '#f6f8fb',
-                pine: '#0f766e',
+                accent: '#b91c1c',
                 coral: '#c2410c'
             }
         }

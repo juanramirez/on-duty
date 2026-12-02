@@ -12,8 +12,8 @@
     <style>
         /* Over the photo of the login screen the grey subtitle needs to be darker */
         body.gate-open #page-subtitle { color: #1e293b; }
-        body.gate-open header p.text-pine { color: #115e59; }
-        body.gate-open #page-subtitle a { color: #115e59; }
+        body.gate-open header p.text-accent { color: #7f1d1d; }
+        body.gate-open #page-subtitle a { color: #7f1d1d; }
         @media (min-width: 1024px) {
             .sidebar-collapsed #layout-grid { grid-template-columns: 2.25rem minmax(0, 1fr); }
             .sidebar-collapsed #layout-grid > aside { padding: 0; }
@@ -26,16 +26,16 @@
         <header class="border-b border-line pb-5">
             <div class="flex items-center justify-between gap-4">
                 <div class="flex items-center gap-2">
-                    <p class="text-sm font-semibold uppercase tracking-wide text-pine">ON-DUTY</p>
+                    <p class="text-sm font-semibold uppercase tracking-wide text-accent">ON-DUTY</p>
                     <span id="pricing-tier-badge" class="hidden rounded-full bg-slate-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
-                    <span id="version-badge" class="hidden rounded-full bg-teal-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
+                    <span id="version-badge" class="hidden rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
                 </div>
                 <div class="flex flex-col items-end gap-2">
                 <div class="flex shrink-0 items-center gap-3">
                     <button
                         id="signin-button"
                         type="button"
-                        class="flex h-9 items-center gap-2 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20"
+                        class="flex h-9 items-center gap-2 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"
                     >
                         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -46,27 +46,27 @@
                         <span id="label-signin">Sign in</span>
                     </button>
                     <div id="email-signin" class="relative">
-                        <button id="email-signin-toggle" type="button" class="h-9 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20" aria-expanded="false" aria-controls="email-signin-panel">
+                        <button id="email-signin-toggle" type="button" class="h-9 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20" aria-expanded="false" aria-controls="email-signin-panel">
                             <span id="label-email-signin">Email link</span>
                         </button>
                         <form id="email-signin-panel" class="hidden absolute right-0 top-full z-20 mt-1 w-72 rounded-md border border-line bg-white p-3 shadow-lg">
                             <label id="label-email-input" for="email-input" class="block text-sm font-semibold text-slate-700">Your email</label>
-                            <input id="email-input" type="email" required autocomplete="email" class="mt-1 h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20">
-                            <button id="email-send" type="submit" class="mt-2 w-full rounded-md bg-pine px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50">Send me a link</button>
+                            <input id="email-input" type="email" required autocomplete="email" class="mt-1 h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20">
+                            <button id="email-send" type="submit" class="mt-2 w-full rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50">Send me a link</button>
                             <p id="email-status" class="mt-2 text-xs text-slate-600" role="status"></p>
                         </form>
                     </div>
                     <div id="user-menu" class="hidden flex items-center gap-2">
                         <img id="user-avatar" class="h-8 w-8 shrink-0 rounded-full object-cover" src="" alt="">
-                        <span id="user-initials" class="hidden h-8 w-8 shrink-0 rounded-full bg-pine flex items-center justify-center text-xs font-semibold text-white"></span>
+                        <span id="user-initials" class="hidden h-8 w-8 shrink-0 rounded-full bg-accent flex items-center justify-center text-xs font-semibold text-white"></span>
                         <span id="user-name" class="hidden max-w-[10rem] truncate text-sm font-medium text-ink sm:block"></span>
-                        <span id="credits-balance" class="hidden rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold text-pine"></span>
+                        <span id="credits-balance" class="hidden rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold text-accent"></span>
                     </div>
                     <div class="relative">
                         <button
                             id="api-toggle"
                             type="button"
-                            class="flex h-9 w-9 items-center justify-center rounded-md border border-line bg-white text-slate-400 transition hover:bg-slate-50 hover:text-slate-600 focus:outline-none focus:ring-4 focus:ring-pine/20"
+                            class="flex h-9 w-9 items-center justify-center rounded-md border border-line bg-white text-slate-400 transition hover:bg-slate-50 hover:text-slate-600 focus:outline-none focus:ring-4 focus:ring-accent/20"
                         >
                             <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 0 1-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 0 1 .947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 0 1 2.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 0 1 2.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 0 1 .947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 0 1-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 0 1-2.287-.947ZM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clip-rule="evenodd"/>
@@ -78,21 +78,21 @@
                                 <input
                                     id="api-input"
                                     type="url"
-                                    class="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none ring-pine/30 transition focus:ring-4"
+                                    class="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none ring-accent/30 transition focus:ring-4"
                                     value="http://127.0.0.1:3000"
                                 >
                             </label>
                             <div class="mt-3 flex gap-3">
                                 <label class="grid flex-1 gap-1 text-sm font-medium text-slate-700">
                                     <span id="label-language">Language</span>
-                                    <select id="lang-select" class="h-10 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-pine/30 transition focus:ring-4">
+                                    <select id="lang-select" class="h-10 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-accent/30 transition focus:ring-4">
                                         <option value="en">English</option>
                                         <option value="es">Español</option>
                                     </select>
                                 </label>
                                 <label class="grid flex-1 gap-1 text-sm font-medium text-slate-700">
                                     <span id="label-week-start">Week starts on</span>
-                                    <select id="week-start-select" class="h-10 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-pine/30 transition focus:ring-4">
+                                    <select id="week-start-select" class="h-10 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-accent/30 transition focus:ring-4">
                                         <option value="mon">Monday</option>
                                         <option value="sun">Sunday</option>
                                     </select>
@@ -106,7 +106,7 @@
                                     <ul id="invites-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
                                     <form id="invites-form" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
                                         <label id="label-invites-name" for="invites-name" class="text-xs text-slate-600"></label>
-                                        <input id="invites-name" type="text" maxlength="60" required class="h-9 min-w-0 rounded-md border border-line bg-white px-2 text-sm outline-none focus:ring-4 focus:ring-pine/20">
+                                        <input id="invites-name" type="text" maxlength="60" required class="h-9 min-w-0 rounded-md border border-line bg-white px-2 text-sm outline-none focus:ring-4 focus:ring-accent/20">
                                         <label id="invites-grants-wrap" class="hidden flex items-center gap-2 text-xs text-slate-600">
                                             <span id="label-invites-grants"></span>
                                             <input id="invites-grants" type="number" min="0" max="1000" step="1" value="0" class="h-8 w-20 rounded-md border border-line px-2 text-sm">
@@ -129,15 +129,15 @@
                                     <p id="keys-help" class="mt-2 text-xs text-slate-500"></p>
                                     <ul id="keys-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
                                     <form id="keys-form" class="mt-2 flex gap-2">
-                                        <input id="keys-name" type="text" maxlength="60" required class="h-9 min-w-0 flex-1 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-pine/30 transition focus:ring-4">
-                                        <button id="keys-create" type="submit" class="rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20">Create</button>
+                                        <input id="keys-name" type="text" maxlength="60" required class="h-9 min-w-0 flex-1 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-accent/30 transition focus:ring-4">
+                                        <button id="keys-create" type="submit" class="rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">Create</button>
                                     </form>
                                     <div id="keys-new" class="hidden mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
                                         <p id="keys-new-note"></p>
                                         <code id="keys-new-value" class="mt-1 block select-all break-all font-mono text-[11px]"></code>
                                     </div>
                                 </details>
-                                <button id="export-data-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20">
+                                <button id="export-data-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">
                                     <span id="label-export-data">Download my data</span>
                                 </button>
                                 <button id="delete-account-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-4 focus:ring-red-500/20">
@@ -153,7 +153,7 @@
                 <div class="flex items-center gap-2">
                     <a
                         href="mailto:juan.ramirez.ruiz@gmail.com?subject=On-duty%20Feedback"
-                        class="flex h-7 items-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-xs font-medium text-slate-500 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20"
+                        class="flex h-7 items-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-xs font-medium text-slate-500 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"
                     >
                         <svg class="h-3.5 w-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                             <path d="M3 4a2 2 0 0 0-2 2v1.161l8.441 4.221a1.25 1.25 0 0 0 1.118 0L19 7.162V6a2 2 0 0 0-2-2H3Z"/>
@@ -194,21 +194,21 @@
             <p id="gate-text" class="mt-1 text-sm text-slate-600"></p>
             <div id="gate-token-box" class="mt-4 hidden">
                 <label id="gate-token-label" for="gate-token" class="block text-sm font-semibold text-slate-700"></label>
-                <input id="gate-token" type="text" autocomplete="off" spellcheck="false" class="mt-1 h-10 w-full rounded-md border border-line px-3 font-mono text-xs outline-none focus:ring-4 focus:ring-pine/20">
+                <input id="gate-token" type="text" autocomplete="off" spellcheck="false" class="mt-1 h-10 w-full rounded-md border border-line px-3 font-mono text-xs outline-none focus:ring-4 focus:ring-accent/20">
                 <p id="gate-token-status" class="mt-1 min-h-[1rem] text-xs" role="status"></p>
             </div>
             <p id="gate-error" class="mt-3 hidden rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert"></p>
             <div id="gate-login-box" class="mt-4 grid gap-3">
-                <button id="gate-google" type="button" class="h-10 rounded-md bg-pine px-3 text-sm font-semibold text-white transition hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-pine/20"></button>
+                <button id="gate-google" type="button" class="h-10 rounded-md bg-accent px-3 text-sm font-semibold text-white transition hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-accent/20"></button>
                 <form id="gate-email-form" class="grid gap-2 border-t border-line pt-3">
                     <label id="gate-email-label" for="gate-email" class="text-sm font-semibold text-slate-700"></label>
-                    <input id="gate-email" type="email" required autocomplete="email" class="h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20">
+                    <input id="gate-email" type="email" required autocomplete="email" class="h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20">
                     <button id="gate-email-send" type="submit" class="h-10 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"></button>
                     <p id="gate-email-status" class="text-xs text-slate-600" role="status"></p>
                 </form>
             </div>
             <div id="gate-register-box" class="mt-4 hidden grid gap-2">
-                <button id="gate-register" type="button" class="h-10 rounded-md bg-pine px-3 text-sm font-semibold text-white transition hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-pine/20 disabled:opacity-50"></button>
+                <button id="gate-register" type="button" class="h-10 rounded-md bg-accent px-3 text-sm font-semibold text-white transition hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-accent/20 disabled:opacity-50"></button>
                 <button id="gate-signout" type="button" class="text-sm font-semibold text-slate-500 hover:underline"></button>
             </div>
         </section>
@@ -232,10 +232,10 @@
                 <h2 id="modal-title" class="text-lg font-semibold text-ink">Constraint Violation</h2>
                 <p id="modal-message" class="mt-3 text-sm text-slate-600"></p>
                 <div class="mt-6 flex gap-3">
-                    <button id="modal-cancel-btn" type="button" class="flex-1 rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20">
+                    <button id="modal-cancel-btn" type="button" class="flex-1 rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">
                         Stop
                     </button>
-                    <button id="modal-continue-btn" type="button" class="flex-1 rounded-md bg-pine px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-100 hover:text-pine hover:border hover:border-pine focus:outline-none focus:ring-4 focus:ring-pine/30">
+                    <button id="modal-continue-btn" type="button" class="flex-1 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-100 hover:text-accent hover:border hover:border-accent focus:outline-none focus:ring-4 focus:ring-accent/30">
                         Continue
                     </button>
                 </div>
@@ -247,7 +247,7 @@
             <div class="relative mx-4 w-full max-w-3xl rounded-lg border border-line bg-white p-6 shadow-xl">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-base font-semibold text-ink" id="prefs-modal-title"></h2>
-                    <button id="prefs-modal-close" type="button" class="rounded p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-pine/30">
+                    <button id="prefs-modal-close" type="button" class="rounded p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-accent/30">
                         <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                             <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/>
                         </svg>
@@ -256,8 +256,8 @@
                 <div id="prefs-modal-bar" style="position:relative;height:200px;background:#f8fafc;border:1px solid #d8dee7;border-radius:0.375rem;overflow:hidden;"></div>
                 <div id="prefs-modal-list" class="mt-4 grid gap-2 max-h-64 overflow-y-auto pr-1"></div>
                 <div class="mt-5 flex justify-end gap-3">
-                    <button id="prefs-modal-cancel" type="button" class="rounded-md border border-line bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20"></button>
-                    <button id="prefs-modal-apply" type="button" class="rounded-md bg-pine px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-100 hover:text-pine hover:border hover:border-pine focus:outline-none focus:ring-4 focus:ring-pine/30"></button>
+                    <button id="prefs-modal-cancel" type="button" class="rounded-md border border-line bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"></button>
+                    <button id="prefs-modal-apply" type="button" class="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-100 hover:text-accent hover:border hover:border-accent focus:outline-none focus:ring-4 focus:ring-accent/30"></button>
                 </div>
             </div>
         </div>
@@ -267,22 +267,22 @@
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <p class="flex items-center gap-2 text-sm font-semibold text-ink">
-                        <span id="progress-spinner" class="hidden h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-slate-200 border-t-pine motion-reduce:animate-none" aria-hidden="true"></span>
+                        <span id="progress-spinner" class="hidden h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-slate-200 border-t-accent motion-reduce:animate-none" aria-hidden="true"></span>
                         <span id="progress-title">Generating schedule</span>
                     </p>
                     <p id="progress-detail" class="mt-1 text-sm text-slate-500">Preparing...</p>
                     <p id="progress-eta" class="mt-0.5 text-xs text-slate-500" aria-live="off"></p>
                     <p id="progress-cost" class="mt-0.5 text-xs text-slate-500" aria-live="off"></p>
                 </div>
-                <p id="progress-percent" class="text-sm font-semibold text-pine">0%</p>
+                <p id="progress-percent" class="text-sm font-semibold text-accent">0%</p>
             </div>
             <div class="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
-                <div id="progress-bar" class="h-full w-0 rounded-full bg-pine transition-all duration-300"></div>
+                <div id="progress-bar" class="h-full w-0 rounded-full bg-accent transition-all duration-300"></div>
             </div>
             <div id="eval-panel" class="hidden mt-3">
                 <p id="eval-detail" class="text-xs text-slate-500"></p>
                 <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                    <div id="eval-bar" class="h-full w-0 rounded-full bg-pine/50 transition-all duration-200"></div>
+                    <div id="eval-bar" class="h-full w-0 rounded-full bg-accent/50 transition-all duration-200"></div>
                 </div>
             </div>
         </section>
@@ -297,7 +297,7 @@
                             id="discard-config"
                             type="button"
                             disabled
-                            class="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20 disabled:cursor-not-allowed disabled:opacity-40"
+                            class="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             Discard
                         </button>
@@ -305,7 +305,7 @@
                             id="save-config"
                             type="button"
                             disabled
-                            class="rounded-md bg-pine px-3 py-2 text-sm font-semibold text-white transition hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-pine/30 disabled:cursor-not-allowed disabled:opacity-40"
+                            class="rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             Save
                         </button>
@@ -315,8 +315,8 @@
                 <div class="mt-4 grid gap-1 text-sm font-medium text-slate-700">
                     <span id="label-month">Month</span>
                     <div class="flex gap-1.5">
-                        <select id="month-select" class="h-11 flex-1 min-w-0 rounded-md border border-line bg-white px-2 text-base text-ink outline-none ring-pine/30 transition focus:ring-4"></select>
-                        <select id="year-select" class="h-11 w-24 rounded-md border border-line bg-white px-2 text-base text-ink outline-none ring-pine/30 transition focus:ring-4"></select>
+                        <select id="month-select" class="h-11 flex-1 min-w-0 rounded-md border border-line bg-white px-2 text-base text-ink outline-none ring-accent/30 transition focus:ring-4"></select>
+                        <select id="year-select" class="h-11 w-24 rounded-md border border-line bg-white px-2 text-base text-ink outline-none ring-accent/30 transition focus:ring-4"></select>
                     </div>
                 </div>
 
@@ -331,7 +331,7 @@
                         <button
                             id="add-doctor"
                             type="button"
-                            class="flex-1 rounded-md border border-line bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20"
+                            class="flex-1 rounded-md border border-line bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"
                         >
                             Add doctor
                         </button>
@@ -376,7 +376,7 @@
                     <summary class="flex cursor-pointer list-none items-center justify-between text-base font-semibold text-ink">
                         <span id="label-soft-constraints">Preferences</span>
                         <div class="flex items-center gap-2">
-                            <button id="expand-prefs-btn" type="button" class="flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-ink focus:outline-none focus:ring-2 focus:ring-pine/30" onclick="event.stopPropagation()">
+                            <button id="expand-prefs-btn" type="button" class="flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent/30" onclick="event.stopPropagation()">
                                 <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                     <path fill-rule="evenodd" d="M3.28 2.22a.75.75 0 0 0-1.06 1.06L5.44 6.5H2.75a.75.75 0 0 0 0 1.5h4.5A.75.75 0 0 0 8 7.25v-4.5a.75.75 0 0 0-1.5 0v2.69L3.28 2.22ZM13.5 2.75a.75.75 0 0 0-1.5 0v4.5c0 .414.336.75.75.75h4.5a.75.75 0 0 0 0-1.5h-2.69l3.22-3.22a.75.75 0 0 0-1.06-1.06L13.5 5.44V2.75ZM3.28 17.78 6.5 14.56v2.69a.75.75 0 0 0 1.5 0v-4.5A.75.75 0 0 0 7.25 12h-4.5a.75.75 0 0 0 0 1.5h2.69l-3.22 3.22a.75.75 0 1 0 1.06 1.06ZM13.5 14.56l3.22 3.22a.75.75 0 1 0 1.06-1.06L14.56 13.5h2.69a.75.75 0 0 0 0-1.5h-4.5a.75.75 0 0 0-.75.75v4.5a.75.75 0 0 0 1.5 0v-2.69Z" clip-rule="evenodd"/>
                                 </svg>
@@ -394,7 +394,7 @@
                     <button
                         id="generate-button"
                         type="submit"
-                        class="flex-1 h-11 rounded-md bg-pine px-5 text-sm font-semibold text-white transition hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-pine/30 disabled:cursor-not-allowed disabled:bg-slate-400"
+                        class="flex-1 h-11 rounded-md bg-accent px-5 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:cursor-not-allowed disabled:bg-slate-400"
                     >
                         Generate
                     </button>
@@ -410,7 +410,7 @@
                     <p id="credits-cost" class="font-semibold text-ink"></p>
                     <p id="credits-rules" class="mt-1 text-xs"></p>
                     <details id="credits-howto" class="mt-2 text-xs">
-                        <summary id="credits-howto-title" class="cursor-pointer font-semibold text-pine"></summary>
+                        <summary id="credits-howto-title" class="cursor-pointer font-semibold text-accent"></summary>
                         <ul id="credits-howto-list" class="mt-2 list-disc space-y-1 pl-5"></ul>
                         <p id="credits-ledger-title" class="mt-3 font-semibold text-ink"></p>
                         <ul id="credits-ledger" class="mt-1 space-y-1"></ul>
@@ -706,7 +706,7 @@
                         <span class="ml-2 text-slate-500">${t.labelScore} ${score}</span>
                         <span class="ml-2 text-xs text-slate-400">${fmt.format(date)}</span>
                     </div>
-                    <button type="button" class="load-history-btn ml-3 shrink-0 rounded px-2 py-1 text-xs font-semibold text-pine hover:bg-pine/10 focus:outline-none focus:ring-2 focus:ring-pine/30" data-doc-id="${doc.id}">
+                    <button type="button" class="load-history-btn ml-3 shrink-0 rounded px-2 py-1 text-xs font-semibold text-accent hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-accent/30" data-doc-id="${doc.id}">
                         ${t.historyLoad}
                     </button>
                 </div>`;
@@ -717,7 +717,7 @@
         const ui = {
             en: {
                 pageTitle: 'On-duty schedule generator',
-                pageSubtitleHtml: 'Automatically generates on-call rosters that satisfy hard constraints and balance soft preferences, using a <a href="https://en.wikipedia.org/wiki/Genetic_algorithm" target="_blank" rel="noopener" class="text-pine underline underline-offset-2 hover:text-teal-800">genetic algorithm</a>.',
+                pageSubtitleHtml: 'Automatically generates on-call rosters that satisfy hard constraints and balance soft preferences, using a <a href="https://en.wikipedia.org/wiki/Genetic_algorithm" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-red-900">genetic algorithm</a>.',
                 labelMonth: 'Month',
                 generate: 'Generate',
                 generating: 'Generating...',
@@ -953,7 +953,7 @@
             },
             es: {
                 pageTitle: 'Generador de calendarios de guardias',
-                pageSubtitleHtml: 'Genera automáticamente calendarios de guardia que cumplen las restricciones obligatorias y equilibran las preferencias configuradas, mediante un <a href="https://es.wikipedia.org/wiki/Algoritmo_gen%C3%A9tico" target="_blank" rel="noopener" class="text-pine underline underline-offset-2 hover:text-teal-800">algoritmo genético</a>.',
+                pageSubtitleHtml: 'Genera automáticamente calendarios de guardia que cumplen las restricciones obligatorias y equilibran las preferencias configuradas, mediante un <a href="https://es.wikipedia.org/wiki/Algoritmo_gen%C3%A9tico" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-red-900">algoritmo genético</a>.',
                 labelMonth: 'Mes',
                 generate: 'Generar',
                 generating: 'Generando...',
@@ -1280,7 +1280,7 @@
         const getSelectedMonth = () => `${el.yearSelect.value}-${el.monthSelect.value}`;
 
         const colors = [
-            'border-l-pine',
+            'border-l-teal-700',
             'border-l-coral',
             'border-l-sky-600',
             'border-l-amber-600',
@@ -1355,8 +1355,8 @@
                         ${dates.map(dateChipHtml).join('')}
                     </div>
                     <div class="flex gap-1.5">
-                        <input type="date" class="date-input h-9 flex-1 min-w-0 rounded-md border border-line px-2 text-sm outline-none focus:ring-4 focus:ring-pine/20" min="${min}" max="${max}">
-                        <button type="button" class="add-date flex h-9 w-9 items-center justify-center rounded-md bg-pine text-white text-xl font-bold hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-pine/30">+</button>
+                        <input type="date" class="date-input h-9 flex-1 min-w-0 rounded-md border border-line px-2 text-sm outline-none focus:ring-4 focus:ring-accent/20" min="${min}" max="${max}">
+                        <button type="button" class="add-date flex h-9 w-9 items-center justify-center rounded-md bg-accent text-white text-xl font-bold hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30">+</button>
                     </div>
                 </div>
             </div>`;
@@ -1418,7 +1418,7 @@
                         {
                             label: t.chartBest,
                             data: [],
-                            borderColor: '#0f766e',
+                            borderColor: '#b91c1c',
                             borderWidth: 2,
                             pointRadius: 0,
                             tension: 0.2
@@ -1630,15 +1630,15 @@
                         <div class="grid min-w-0 grid-cols-1 gap-3">
                             <label class="grid gap-1 text-sm font-medium text-slate-700">
                                 ${t.fieldId}
-                                <input class="doctor-id h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" value="${escapeHtml(doctor.id)}">
+                                <input class="doctor-id h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" value="${escapeHtml(doctor.id)}">
                             </label>
                             <label class="grid gap-1 text-sm font-medium text-slate-700">
                                 ${t.fieldName}
-                                <input class="doctor-name h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" value="${escapeHtml(doctor.name)}">
+                                <input class="doctor-name h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" value="${escapeHtml(doctor.name)}">
                             </label>
                             <label class="grid gap-1 text-sm font-medium text-slate-700">
                                 ${t.fieldBackToBack}
-                                <input class="doctor-tolerance h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" type="number" step="0.01" min="0" max="1" value="${doctor.backToBackTolerance ?? ''}">
+                                <input class="doctor-tolerance h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" type="number" step="0.01" min="0" max="1" value="${doctor.backToBackTolerance ?? ''}">
                             </label>
                         </div>
 
@@ -1648,7 +1648,7 @@
                                 <div class="mt-2 grid grid-cols-2 gap-2">
                                     ${weekdays.map(weekday => `
                                         <label class="flex items-center gap-2 text-sm text-slate-700">
-                                            <input class="doctor-weekday rounded border-line text-pine focus:ring-pine/30" type="checkbox" value="${weekday}" ${doctor.notAvailableWeekdays?.includes(weekday) ? 'checked' : ''}>
+                                            <input class="doctor-weekday rounded border-line text-accent focus:ring-accent/30" type="checkbox" value="${weekday}" ${doctor.notAvailableWeekdays?.includes(weekday) ? 'checked' : ''}>
                                             ${weekday}
                                         </label>
                                     `).join('')}
@@ -1661,7 +1661,7 @@
 
                             <label class="grid gap-1 text-sm font-medium text-slate-700">
                                 <span class="flex items-center gap-1">${t.fieldDutyOffset}${infoIcon(t.fieldDutyOffsetDesc)}</span>
-                                <input class="doctor-offset h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" type="number" step="0.1" placeholder="${t.fieldDutyOffset}" value="${configState.offsets?.[doctor.id] ?? ''}">
+                                <input class="doctor-offset h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" type="number" step="0.1" placeholder="${t.fieldDutyOffset}" value="${configState.offsets?.[doctor.id] ?? ''}">
                             </label>
                         </div>
                     </div>
@@ -1674,7 +1674,7 @@
                 return `
                     <label class="grid gap-1 text-sm font-medium text-slate-700">
                         <span class="flex items-center gap-1">${name}${infoIcon(t.paramDescriptions?.[name])}</span>
-                        <input class="algorithm-field h-10 rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" data-name="${name}" type="number" step="any" value="${value ?? ''}">
+                        <input class="algorithm-field h-10 rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" data-name="${name}" type="number" step="any" value="${value ?? ''}">
                     </label>
                 `;
             }).join('');
@@ -1687,7 +1687,7 @@
             };
 
             const moveBtn = (cls, label, key) =>
-                `<button type="button" class="${cls} text-xs text-slate-400 hover:text-pine whitespace-nowrap px-1" data-name="${key}">${label}</button>`;
+                `<button type="button" class="${cls} text-xs text-slate-400 hover:text-accent whitespace-nowrap px-1" data-name="${key}">${label}</button>`;
 
             el.hardConstraintsList.innerHTML = [...HARD_CONSTRAINTS]
                 .map(key => {
@@ -1711,7 +1711,7 @@
                         <span>${constraintLabel(key)}</span>
                         ${moveBtn('move-to-hard-btn', '→ Restricciones', key)}
                         <div class="flex items-center gap-1">
-                            <input class="weight-field h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" data-name="${key}" type="number" min="0" max="100" step="1" value="${pct}">
+                            <input class="weight-field h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" data-name="${key}" type="number" min="0" max="100" step="1" value="${pct}">
                             <span class="shrink-0 text-slate-500">%</span>
                         </div>
                     </div>`;
@@ -1994,7 +1994,7 @@
 
             const doctorIds = [...new Set(schedule.map(item => item.doctor.id))];
             const badgeColors = [
-                'bg-pine text-white',
+                'bg-teal-700 text-white',
                 'bg-coral text-white',
                 'bg-sky-600 text-white',
                 'bg-amber-600 text-white',
@@ -2589,7 +2589,7 @@
             el.emailSignin.classList.add('hidden');
 
             [[gate.tabLogin, !register], [gate.tabRegister, register]].forEach(([tab, active]) => {
-                tab.className = `-mb-px border-b-2 pb-2 ${active ? 'border-pine text-pine' : 'border-transparent text-slate-500 hover:text-ink'}`;
+                tab.className = `-mb-px border-b-2 pb-2 ${active ? 'border-accent text-accent' : 'border-transparent text-slate-500 hover:text-ink'}`;
             });
             gate.title.textContent = register ? t.gateRegisterTitle : t.gateLoginTitle;
             gate.text.textContent = signedIn && register ? t.gateNotRegistered(currentUser.email || currentUser.displayName || '') : (register ? t.gateRegisterText : t.gateLoginText);
@@ -2704,7 +2704,7 @@
                 row.append(Object.assign(document.createElement('span'), {className: 'min-w-0 truncate', textContent: `${member.email || member.uid} (${member.invitesCreated})`}));
                 const quota = Object.assign(document.createElement('input'), {type: 'number', min: 0, max: 1000, step: 1, value: member.inviteQuota, className: 'h-8 w-16 shrink-0 rounded-md border border-line px-2 text-sm'});
                 quota.setAttribute('aria-label', t.invites);
-                const save = Object.assign(document.createElement('button'), {type: 'button', className: 'shrink-0 font-semibold text-pine hover:underline', textContent: t.memberSave});
+                const save = Object.assign(document.createElement('button'), {type: 'button', className: 'shrink-0 font-semibold text-accent hover:underline', textContent: t.memberSave});
                 save.addEventListener('click', async () => {
                     try {
                         await request(`/api/admin/members/${encodeURIComponent(member.uid)}`, {method: 'PUT', body: JSON.stringify({inviteQuota: Number(quota.value)})});

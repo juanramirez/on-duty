@@ -178,7 +178,7 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`new Promise(resolve => { const image = new Image(); image.onload = () => resolve(image.naturalWidth); image.onerror = () => resolve(0); image.src = '/vendor/hospital.jpg'; })`)).toBeGreaterThan(1000);
             // Texts over the photo keep their contrast: darker than the usual grey subtitle and green label
             expect(await evaluate(`getComputedStyle(document.querySelector('#page-subtitle')).color`)).toBe('rgb(30, 41, 59)');
-            expect(await evaluate(`getComputedStyle(document.querySelector('header p.text-pine')).color`)).toBe('rgb(17, 94, 89)');
+            expect(await evaluate(`getComputedStyle(document.querySelector('header p.text-accent')).color`)).toBe('rgb(127, 29, 29)');
             expect(await visible('#gate-google')).toBe(true);
             expect(await visible('#gate-token-box')).toBe(false);
             await evaluate(`document.querySelector('#gate-tab-register').click()`);
