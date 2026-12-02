@@ -101,7 +101,17 @@ HOST=0.0.0.0 PORT=8080 yarn api
 - `PAYMENTS_ENABLED=true` (also `1`, `yes`, `on`) turns the payments on. Anything else, or unset, leaves the service completely free: no credits are kept, charged or shown (no balance, price or top-up in the webapp; `GET /api/quote` answers `enabled: false`, price 0).
 - While `beta = true` in `config/pricing.js`, the webapp shows the estimated price crossed out with "Free during the beta".
 
-Not done yet: limits on how much CPU a user can ask for (population size, generations, jobs at once) and who may log in at all (invitations).
+### Registration by invitation
+
+In the service (with `FIREBASE_PROJECT_ID`) only registered members can use it; anyone else who logs in gets `403` with `code: "not-registered"`, and the webapp shows only a login and registration screen.
+
+- To register you need an **invitation**: a token (`inv_...`, shown once when it is created; only its hash is kept) for one person, valid once and for 14 days. The link `https://<service>/?invite=<token>` opens the registration with the token filled in (the token is kept while the person logs in with Google or an email link, and joins automatically afterwards).
+- **Who invites:** the administrators (`ADMIN_UIDS`) without limit, in the "Invitations" panel of the settings menu. An administrator can also give each member a quota of invitations (the panel lists the members and their quota), or make an invitation carry a quota for the person who redeems it. Revoking an unused invitation gives it back.
+- People who were already using the service before this (they have saved data, API keys or credits) become members on their first visit, without an invitation. Administrators are members always.
+- REST: `GET /api/me`, `POST /api/register {token}`, `POST /api/invitations/check {token}` (public), `GET|POST /api/invitations`, `DELETE /api/invitations/:id`, `GET /api/admin/members`, `PUT /api/admin/members/:uid {inviteQuota}` (administrators). API keys cannot register, invite or change quotas (403 `login-required`).
+- `firestore.rules` lets only members use their own folder (history and preferences), so publish the rules together with this version.
+
+Not done yet: limits on how much CPU a user can ask for (population size, generations, jobs at once).
 
 ## Running tests
 

@@ -8,6 +8,7 @@ and checked locally (`docker build -t on-duty .`): without `FIREBASE_PROJECT_ID`
 - One container (`Dockerfile`) serves the API **and** the webapp (`web/index.html`).
 - Firestore holds several things, with different owners (`firestore.rules`):
   - `userConfigs/{uid}`: the configuration of each user, written only by the server. Browsers never touch it.
+  - `members/{uid}` and `invitations/{sha256 of the token}`: who may use the service and the invitations to join it (only the hash of each token), written only by the server. Being in `members` is what lets someone use their own folder in `users/{uid}` (see the rules).
   - `apiKeys/{sha256 of the key}`: personal API keys of the command line (only the hash is kept), written only by the server.
   - `users/{uid}/settings` and `users/{uid}/schedules`: preferences and the history of calculated schedules, which the webapp
     reads and writes itself, each person only in their own folder.
@@ -27,7 +28,7 @@ result. (Signing in still talks to Google, as it must.)
 | Variable | Meaning |
 | --- | --- |
 | `FIREBASE_PROJECT_ID` | Required. Turns on log-in (Firebase ID tokens of that project) and Firestore |
-| `ADMIN_UIDS` | Comma-separated Firebase uids of the owner (Firebase console, Authentication, Users, "User UID"). They may run several calculations at once and grant credits by hand (`POST /api/admin/grant` with `{"uid", "amount"}` and the owner's token). Optional |
+| `ADMIN_UIDS` | Comma-separated Firebase uids of the owner (Firebase console, Authentication, Users, "User UID"). They are always members, create invitations without limit and may run several calculations at once and grant credits by hand (`POST /api/admin/grant` with `{"uid", "amount"}` and the owner's token). **Set at least one: without it nobody new can register** |
 | `PAYMENTS_ENABLED` | `true` (also `1`, `yes`, `on`) turns the payments on: credits are kept, reserved and charged, and the webapp shows prices and balance. Anything else, or unset, leaves the service completely free: no credits are kept, charged or shown. **Set it in production if credits should work** |
 | `ALLOWED_ORIGINS` | Comma-separated origins allowed to call the API from a browser, e.g. `https://on-duty.juan-ramirez.es` |
 | `PORT` | Defaults to 8080 in the image |
@@ -39,7 +40,7 @@ Credentials for Firestore come from the service account of the runtime (Applicat
 1. **Billing budget alert** first (e.g. 10 EUR/month, alerts at 50 % and 100 %). A runaway loop must not become a bill.
 2. Enable the APIs: `run.googleapis.com`, `artifactregistry.googleapis.com`, `cloudbuild.googleapis.com`, `firestore.googleapis.com`.
 3. Create the Firestore database in native mode, in `europe-southwest1`, and publish the rules: `firebase deploy --only firestore:rules`
-   (or paste `firestore.rules` in the console).
+   (or paste `firestore.rules` in the console). The rules only let members use their folder: publish them together with the version that has invitations, and let existing users visit once (they become members by themselves) before anything else.
 4. Firebase console, Authentication:
    - enable the **Google** provider and the **Email link (passwordless)** provider;
    - *Authorized domains*: add the domain that serves the webapp (not only `localhost`).
