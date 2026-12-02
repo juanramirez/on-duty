@@ -2765,7 +2765,7 @@
             }
         };
 
-        auth.onAuthStateChanged(async (user) => {
+        const handleAuthState = async (user) => {
             currentUser = user;
             el.signinButton.classList.toggle('hidden', !!user);
             el.emailSignin.classList.toggle('hidden', !!user);
@@ -2794,6 +2794,15 @@
                 }
             }
             await enterApp();
+        };
+
+        // `data-auth-ready` says Firebase has answered who is there and the page has reacted (the tests wait for it before pretending to be someone)
+        auth.onAuthStateChanged(async (user) => {
+            try {
+                await handleAuthState(user);
+            } finally {
+                document.body.dataset.authReady = 'true';
+            }
         });
 
         el.signinButton.addEventListener('click', () => {

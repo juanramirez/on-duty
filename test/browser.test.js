@@ -59,6 +59,8 @@ describeIfBrowser('the webapp in a browser', () => {
         await evaluate(`localStorage.setItem('lang', 'en')`);
         await send('Page.reload');
         await waitUntil(`document.readyState === 'complete' && document.querySelector('#generate-button')`, 'the page to reload');
+        // Firebase answers (nobody is signed in) a moment after the page loads: wait for it, or it lands in the middle of a test
+        await waitUntil(`document.body.dataset.authReady === 'true'`, 'Firebase to answer');
     };
 
     beforeAll(async () => {
@@ -264,6 +266,7 @@ describeIfBrowser('the webapp in a browser', () => {
 
             const link = await evaluate(`document.querySelector('#invites-new-value').textContent`);
             expect(link).toMatch(/\?invite=inv_/);
+            await waitUntil(`document.querySelector('#invites-list').textContent.includes('Cat')`, 'the list to be refreshed');
             expect(await evaluate(`document.querySelector('#invites-list').textContent`)).toBe('Cat · pendingRevoke');
             const token = decodeURIComponent(link.split('?invite=')[1]);
             expect(await members.check(token)).toMatchObject({valid: true});
