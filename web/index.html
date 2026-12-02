@@ -781,6 +781,8 @@
                 close: 'Close',
                 stoppedWithResult: (month) => `Stopped. Showing the best schedule found for ${month}.`,
                 generated: (month) => `Schedule generated for ${month}.`,
+                violationHard: 'Hard constraint broken',
+                violationSoft: 'Soft constraint not met',
                 constraints: {
                     commonNotConsecutiveWeekdays: {
                         name: 'Common consecutive weekdays',
@@ -984,6 +986,8 @@
                 close: 'Cerrar',
                 stoppedWithResult: (month) => `Detenido. Mostrando el mejor calendario encontrado para ${month}.`,
                 generated: (month) => `Calendario generado para ${month}.`,
+                violationHard: 'Restricción obligatoria incumplida',
+                violationSoft: 'Preferencia no cumplida',
                 constraints: {
                     commonNotConsecutiveWeekdays: {
                         name: 'Días laborables consecutivos comunes',
@@ -1871,10 +1875,22 @@
                 `<div class="py-1.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-400 border-b border-line">${escapeHtml(name)}</div>`
             ).join('');
 
+            // Red ring if the duty breaks a hard constraint, yellow if only soft ones (older saved schedules carry no violations)
+            const violationText = ({key, hard}) => {
+                const info = (hard ? t.constraints : t.preferences)?.[key];
+                return `${hard ? t.violationHard : t.violationSoft}: ${info?.name || key}. ${info?.description || ''}`.trim();
+            };
+            const dutyBadge = (duty) => {
+                const violations = [...(duty.violations || [])].sort((a, b) => b.hard - a.hard);
+                if (violations.length === 0) return `<div class="mt-1 rounded px-1.5 py-0.5 text-xs font-medium leading-snug truncate ${badgeColor(duty.doctor.id)}">${escapeHtml(duty.doctor.name)}</div>`;
+                const tone = violations[0].hard ? 'hard' : 'soft';
+                const ring = tone === 'hard' ? 'ring-red-600' : 'ring-amber-400';
+                const tooltip = violations.map(violationText).join('\n');
+                return `<div data-tooltip="${escapeHtml(tooltip)}" data-tooltip-tone="${tone}" class="mt-1 cursor-help rounded px-1.5 py-0.5 text-xs font-medium leading-snug truncate ring-2 ring-offset-1 ${ring} ${badgeColor(duty.doctor.id)}">${escapeHtml(duty.doctor.name)}</div>`;
+            };
+
             const cellsHtml = cells.map(cell => {
-                const dutyHtml = cell.duty
-                    ? `<div class="mt-1 rounded px-1.5 py-0.5 text-xs font-medium leading-snug truncate ${badgeColor(cell.duty.doctor.id)}">${escapeHtml(cell.duty.doctor.name)}</div>`
-                    : '';
+                const dutyHtml = cell.duty ? dutyBadge(cell.duty) : '';
                 return `<div class="min-h-[4.5rem] border-b border-r border-line p-1.5${cell.isCurrentMonth ? '' : ' bg-mist'}">
                     <span class="text-xs ${cell.isCurrentMonth ? 'text-slate-500' : 'text-slate-300'}">${cell.day}</span>
                     ${dutyHtml}
@@ -2273,6 +2289,12 @@
             if (!e.relatedTarget?.closest('[data-tooltip]')) {
                 floatingTooltip.style.display = 'none';
             }
+            // Constraint tooltips take the colour of what they report; the text keeps a strong contrast on each
+            const tone = {
+                hard: 'bg-red-700 text-white',
+                soft: 'bg-amber-200 text-slate-900'
+            }[target.dataset.tooltipTone] || 'bg-slate-800 text-white';
+            floatingTooltip.className = `fixed z-50 max-w-xs whitespace-pre-line rounded-md px-3 py-2 text-xs leading-relaxed shadow-lg pointer-events-none ${tone}`;
         });
 
         document.addEventListener('mousemove', (e) => {

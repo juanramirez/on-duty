@@ -124,6 +124,29 @@ describeIfBrowser('the webapp in a browser', () => {
         }
     }, 120000);
 
+    // Red ring for the duties that break a hard constraint (even if they also break soft ones), yellow for the soft ones only, and a tooltip with the reasons
+    it('rings the duties that break constraints and explains why on hover', async () => {
+        await open({workerFile: SLOW_WORKER});
+        await evaluate(`document.querySelector('#generate-button').click()`);
+        try {
+            await waitUntil(`document.querySelectorAll('#schedule-grid [data-tooltip-tone]').length === 2`, 'the rings');
+
+            const rings = await evaluate(`[...document.querySelectorAll('#schedule-grid [data-tooltip-tone]')].map(node => ({tone: node.dataset.tooltipTone, ring: node.className.match(/ring-(red|amber)-\\d+/)[0], tooltip: node.dataset.tooltip}))`);
+            expect(rings.map(({tone, ring}) => [tone, ring])).toEqual([['hard', 'ring-red-600'], ['soft', 'ring-amber-400']]);
+            expect(rings[0].tooltip).toBe('Hard constraint broken: Doctor unavailable dates. Penalises assigning a doctor on dates they marked unavailable.\nSoft constraint not met: Avoid back-to-back duties. Penalises consecutive duties for the same doctor.');
+
+            // The tooltip takes the colour of the constraint, with a text that can be read on it
+            await evaluate(`document.querySelector('#schedule-grid [data-tooltip-tone=hard]').dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))`);
+            const hard = await evaluate(`(() => { const tip = [...document.body.children].find(node => node.className.includes('pointer-events-none')); return {display: tip.style.display, classes: tip.className}; })()`);
+            expect(hard.display).toBe('block');
+            expect(hard.classes).toMatch(/bg-red-700 text-white/);
+            await evaluate(`document.querySelector('#schedule-grid [data-tooltip-tone=soft]').dispatchEvent(new MouseEvent('mouseover', {bubbles: true}))`);
+            expect(await evaluate(`[...document.body.children].find(node => node.className.includes('pointer-events-none')).className`)).toMatch(/bg-amber-200 text-slate-900/);
+        } finally {
+            await evaluate(`document.querySelector('#stop-button').click()`).catch(() => {});
+        }
+    }, 120000);
+
     // Nobody can do Wednesdays: the server knows before calculating, and the page says so and offers to go ahead anyway
     describe('when the hard constraints cannot be met', () => {
         const impossibleStore = () => {

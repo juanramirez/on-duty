@@ -94,4 +94,31 @@ describe('schedule worker', () => {
         reported.forEach((score, i) => i > 0 && expect(score).toBeGreaterThanOrEqual(reported[i - 1]));
         expect(outcome.score).toBe(Math.max(...reported));
     }, 120000);
+
+    // The calendar rings the duties that break a constraint: red for hard ones, yellow for soft ones
+    it('marks each duty with the constraints it breaks, saying which of them are hard', async () => {
+        const config = smallConfig([['ann', 'Ann'], ['bob', 'Bob']]);
+        const december = Array.from({length: 31}, (_, i) => `${String(i + 1).padStart(2, '0')}/12/2026`);
+        config.dates.notAvailableDates = {ann: december};
+        config.algorithm = {...config.algorithm, hardConstraintKeys: ['personalNotAvailableDates']};
+        const worker = fork(WORKER, [], {stdio: ['ignore', 'ignore', 'ignore', 'ipc'], env: {...process.env, ONDUTY_CONFIG_JSON: JSON.stringify(config)}});
+        let outcome;
+        worker.on('message', message => message.type === 'completed' && (outcome = message.result));
+        const exited = new Promise(resolve => worker.on('exit', resolve));
+        worker.send({type: 'start', monthTimestamp: Math.floor(Date.UTC(2026, 11, 1) / 1000)});
+        await exited;
+
+        const keysOf = (duty, hard) => duty.violations.filter(violation => violation.hard === hard).map(violation => violation.key);
+        const ann = outcome.schedule.filter(duty => duty.doctor.id === 'ann');
+        const bob = outcome.schedule.filter(duty => duty.doctor.id === 'bob');
+        ann.forEach(duty => expect(keysOf(duty, true)).toEqual(['personalNotAvailableDates']));
+        bob.forEach(duty => expect(keysOf(duty, true)).toEqual([]));
+        // Only two doctors in a month: Bob's duties that are within two days of another of his break the soft back-to-back rule
+        const days = bob.map(duty => duty.timestamp);
+        bob.forEach(duty => {
+            const close = days.some(other => other !== duty.timestamp && Math.abs(other - duty.timestamp) <= 2 * 86400 + 3600);
+            expect(keysOf(duty, false).includes('avoidBackToBack')).toBe(close);
+        });
+        expect(outcome.hardConstraintsMet).toBe(ann.length === 0);
+    }, 60000);
 });
