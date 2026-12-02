@@ -230,7 +230,7 @@
                 <p id="gate-title" class="text-center text-sm text-slate-600"></p>
                 <form id="gate-code-form" class="mt-3 grid gap-2">
                     <input id="gate-token" type="text" autocomplete="off" spellcheck="false" class="h-11 w-full rounded-md border border-line bg-mist px-3 text-center font-mono text-xs outline-none focus:ring-4 focus:ring-accent/20">
-                    <p id="gate-token-status" class="min-h-[1rem] text-center text-xs" role="status"></p>
+                    <p id="gate-token-status" class="text-center text-xs empty:hidden" role="status"></p>
                     <button id="gate-continue" type="submit" class="h-11 rounded-md bg-accent px-3 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:opacity-50"></button>
                 </form>
                 <div id="gate-signin" class="mt-3 hidden grid gap-3">
@@ -2649,7 +2649,7 @@
                 if (mine !== tokenCheck) return;
                 const date = result.valid ? new Intl.DateTimeFormat(locale, {dateStyle: 'long'}).format(new Date(result.expiresAt)) : '';
                 gate.tokenStatus.textContent = result.valid ? t.inviteValid(date) : inviteProblem(result);
-                gate.tokenStatus.className = `min-h-[1rem] text-center text-xs ${result.valid ? 'text-emerald-700' : 'text-red-700'}`;
+                gate.tokenStatus.className = `text-center text-xs empty:hidden ${result.valid ? 'text-emerald-700' : 'text-red-700'}`;
             } catch { /* the check is a convenience: Continue says it again */ }
         };
 

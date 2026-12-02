@@ -197,6 +197,8 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await text('#gate-title')).toBe('Entry by invitation only');
             expect(await visible('#gate-code-form')).toBe(true);
             expect(await visible('#gate-signin')).toBe(false);
+            // No empty space between the code box and the button (the hint line only takes room when it has something to say)
+            expect(await evaluate(`Math.round(document.querySelector('#gate-continue').getBoundingClientRect().top - document.querySelector('#gate-token').getBoundingClientRect().bottom)`)).toBeLessThanOrEqual(12);
 
             // The logo: the mark of the landing and the icon of the page
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.headers.get('content-type'))`)).toBe('image/svg+xml');
