@@ -276,6 +276,15 @@
 
         <div id="app-content">
 
+        <!-- A link asked for a language other than the one the person had: offer to keep it in the account (only when signed in) -->
+        <section id="lang-prompt" role="region" class="hidden mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">
+            <p id="lang-prompt-text"></p>
+            <div class="flex shrink-0 gap-2">
+                <button id="lang-prompt-yes" type="button" class="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:opacity-50"></button>
+                <button id="lang-prompt-no" type="button" class="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"></button>
+            </div>
+        </section>
+
         <!-- The hard constraints cannot be met: say where, and let the person go ahead anyway -->
         <section id="infeasible-panel" class="hidden mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-900" role="alert">
             <h2 id="infeasible-title" class="text-base font-semibold"></h2>
@@ -602,6 +611,9 @@
             labelApi: document.querySelector('#label-api'),
             labelLanguage: document.querySelector('#label-language'),
             langSelect: document.querySelector('#lang-select'),
+            langPrompt: document.querySelector('#lang-prompt'),
+            langPromptYes: document.querySelector('#lang-prompt-yes'),
+            langPromptNo: document.querySelector('#lang-prompt-no'),
             weekStartSelect: document.querySelector('#week-start-select'),
             labelWeekStart: document.querySelector('#label-week-start'),
             apiToggle: document.querySelector('#api-toggle'),
@@ -720,9 +732,13 @@
             weekStart: localStorage.getItem('weekStart') || ''
         });
 
+        // (an object, so that a test can put its own save in)
+        const cloudPrefs = {save: (prefs) => userRef().collection('settings').doc('prefs').set(prefs, {merge: true})};
+        let accountLang = null;      // the language the account keeps, once loaded (null: none chosen)
+
         const saveSettingsToCloud = async () => {
             if (!currentUser) return;
-            await userRef().collection('settings').doc('prefs').set(prefsToSave(), { merge: true });
+            await cloudPrefs.save(prefsToSave());
         };
 
         const loadSettingsFromCloud = async () => {
@@ -732,6 +748,7 @@
             const s = snap.data();
             if (s.apiEndpoint) el.api.value = s.apiEndpoint;
             const savedLang = s.lang?.startsWith('es') ? 'es' : s.lang ? 'en' : null;
+            accountLang = savedLang;
             const currentLang = locale.startsWith('es') ? 'es' : 'en';
             if (s.weekStart === 'mon' || s.weekStart === 'sun') {
                 localStorage.setItem('weekStart', s.weekStart);
@@ -798,6 +815,40 @@
         if (linkLang) { try { sessionStorage.setItem('langVisit', linkLang); } catch { /* it still applies to this page load */ } }
         const visitLang = linkLang || (() => { try { return asLanguage(sessionStorage.getItem('langVisit')); } catch { return null; } })();
         const locale = visitLang || localStorage.getItem('lang') || navigator.language;
+        // The link asked for a language other than the one the person had (the account's, or else the one they chose, or else the browser's):
+        // ask whether to keep it in the account. Only signed in, and not again in this visit after a "not now".
+        const maybeAskLanguage = () => {
+            el.langPrompt.classList.add('hidden');
+            if (!visitLang || !currentUser) return;
+            const had = accountLang || asLanguage(localStorage.getItem('lang')) || asLanguage(navigator.language) || 'en';
+            let dismissed = null;
+            try { dismissed = sessionStorage.getItem('langPromptDismissed'); } catch { /* it will ask again */ }
+            if (visitLang === had || dismissed === visitLang) return;
+            el.langPrompt.classList.remove('hidden');
+        };
+
+        el.langPromptNo.addEventListener('click', () => {
+            try { sessionStorage.setItem('langPromptDismissed', visitLang); } catch { /* it will ask again */ }
+            el.langPrompt.classList.add('hidden');
+        });
+
+        el.langPromptYes.addEventListener('click', async () => {
+            const before = localStorage.getItem('lang');
+            el.langPromptYes.disabled = true;
+            try {
+                localStorage.setItem('lang', visitLang);              // prefsToSave() keeps what is chosen
+                await cloudPrefs.save(prefsToSave());
+                accountLang = visitLang;
+                try { sessionStorage.removeItem('langVisit'); } catch { /* nothing to remove */ }
+                el.langPrompt.classList.add('hidden');
+            } catch (err) {
+                if (before === null) localStorage.removeItem('lang'); else localStorage.setItem('lang', before);
+                showMessage({type: 'error', text: err.message});
+            } finally {
+                el.langPromptYes.disabled = false;
+            }
+        });
+
         const ui = {
             en: {
                 pageTitle: 'On-duty schedule generator',
@@ -844,6 +895,9 @@
                 gateNotRegistered: (who) => `You are signed in${who ? ` as ${who}` : ''}, but this account is not registered yet. Enter your invitation token to register.`,
                 gateTagline: 'Automatic hospital on‑call schedule generator',
                 gateEntry: 'Entry by invitation only',
+                langPromptText: 'Do you want to change your account preferences so that the interface always shows in English?',
+                langPromptYes: 'Yes, always',
+                langPromptNo: 'Not now',
                 gateTokenPlaceholder: 'Invitation code',
                 gateContinue: 'Continue',
                 gateRequest: 'Request an invitation',
@@ -1084,6 +1138,9 @@
                 gateNotRegistered: (who) => `Has iniciado sesión${who ? ` como ${who}` : ''}, pero esta cuenta aún no está registrada. Escribe el token de tu invitación para registrarte.`,
                 gateTagline: 'Generador automático de calendarios de guardias hospitalarias',
                 gateEntry: 'Acceso exclusivo por invitación',
+                langPromptText: '¿Quieres cambiar las preferencias de tu cuenta para que la interfaz siempre salga en español?',
+                langPromptYes: 'Sí, siempre',
+                langPromptNo: 'Ahora no',
                 gateTokenPlaceholder: 'Código de invitación',
                 gateContinue: 'Continuar',
                 gateRequest: 'Pedir una invitación',
@@ -2596,6 +2653,9 @@
             for (const logo of document.querySelectorAll('#brand-logo, #gate-logo')) logo.setAttribute('aria-label', `${t.brand} logo`);
             document.querySelector('#feedback-link').href = `mailto:juan.ramirez.ruiz@gmail.com?subject=${encodeURIComponent(`${t.brand} Feedback`)}`;
             set('#gate-tagline', t.gateTagline);
+            set('#lang-prompt-text', t.langPromptText);
+            set('#lang-prompt-yes', t.langPromptYes);
+            set('#lang-prompt-no', t.langPromptNo);
             set('#gate-google-label', t.gateGoogle);
             set('#gate-email-label', t.gateEmailLabel);
             set('#gate-email-send', t.emailSend);
@@ -2933,6 +2993,7 @@
                 } catch (err) {
                     showMessage({type: 'error', text: err.message});
                 }
+                maybeAskLanguage();
             } else {
                 el.historyPanel.classList.add('hidden');
                 loadConfig().catch(err => showMessage({type: 'error', text: err.message}));

@@ -319,6 +319,70 @@ describeIfBrowser('the webapp in a browser', () => {
             }
         }, 120000);
 
+        // A link that asks for a language other than the one the person had: offer to keep it in the account (signed in only)
+        it('asks whether to keep in the account the language that a link asked for, when it is not the one the person had', async () => {
+            await withRegistration();
+            await members.redeem('ana', (await members.createInvitation('root', {label: 'Ana'})).token);
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
+            const spanishQuestion = '¿Quieres cambiar las preferencias de tu cuenta para que la interfaz siempre salga en español?';
+            const shown = () => evaluate(`!document.querySelector('#lang-prompt').classList.contains('hidden')`);
+            const arrive = async (query) => {
+                await evaluate(`sessionStorage.clear(); localStorage.setItem('lang', 'en')`);       // an English browser, as the other tests have it
+                await send('Page.navigate', {url: `${base}/${query}`});
+                await waitUntil(`document.readyState === 'complete' && document.body.dataset.authReady === 'true'`, 'the page');
+                // what is saved in the account goes to a variable, and the account has no language yet
+                await evaluate(`window.savedPrefs = null; cloudPrefs.save = async (prefs) => { window.savedPrefs = prefs; }; accountLang = null`);
+            };
+            const signIn = () => evaluate(`handleAuthState({getIdToken: async () => 'token-ana', email: 'ana@example.com', displayName: 'Ana Pérez', photoURL: ''})`);
+
+            // Spanish asked for an English browser: the question, in Spanish, with its two answers
+            await arrive('?lang=es');
+            expect(await shown()).toBe(false);                      // on the landing nobody has an account to change
+            await signIn();
+            await waitUntil(`!document.querySelector('#lang-prompt').classList.contains('hidden')`, 'the question');
+            expect(await text('#lang-prompt-text')).toBe(spanishQuestion);
+            expect(await evaluate(`[document.querySelector('#lang-prompt-yes').textContent, document.querySelector('#lang-prompt-no').textContent]`)).toEqual(['Sí, siempre', 'Ahora no']);
+
+            // "Not now": it goes away and does not come back in this visit, and nothing is saved
+            await evaluate(`document.querySelector('#lang-prompt-no').click()`);
+            expect(await shown()).toBe(false);
+            await evaluate(`maybeAskLanguage()`);
+            expect(await shown()).toBe(false);
+            expect(await evaluate(`[window.savedPrefs, localStorage.getItem('lang')]`)).toEqual([null, 'en']);
+
+            // "Yes, always": the account keeps Spanish, it is now the person's choice, and the visit's link is no longer needed
+            await evaluate(`sessionStorage.removeItem('langPromptDismissed'); maybeAskLanguage()`);
+            expect(await shown()).toBe(true);
+            await evaluate(`document.querySelector('#lang-prompt-yes').click()`);
+            await waitUntil(`document.querySelector('#lang-prompt').classList.contains('hidden')`, 'the question to go');
+            expect(await evaluate(`[window.savedPrefs.lang, localStorage.getItem('lang'), sessionStorage.getItem('langVisit'), accountLang]`)).toEqual(['es', 'es', null, 'es']);
+
+            // If the account cannot be changed, it says so, the choice is not left half done and the question stays
+            await arrive('?lang=es');
+            await evaluate(`cloudPrefs.save = async () => { throw new Error('No se pudo guardar'); }`);
+            await signIn();
+            await waitUntil(`!document.querySelector('#lang-prompt').classList.contains('hidden')`, 'the question');
+            await evaluate(`document.querySelector('#lang-prompt-yes').click()`);
+            await waitUntil(`document.querySelector('#message').textContent.includes('No se pudo guardar')`, 'the error');
+            expect(await shown()).toBe(true);
+            expect(await evaluate(`localStorage.getItem('lang')`)).toBe('en');
+
+            // No question when the link asks for what the person already had: the browser's (English)...
+            await arrive('?lang=en');
+            await signIn();
+            expect(await shown()).toBe(false);
+            // ...or what the account already keeps, whatever the browser says
+            await arrive('?lang=es');
+            await evaluate(`accountLang = 'es'`);
+            await signIn();
+            await evaluate(`accountLang = 'es'; maybeAskLanguage()`);
+            expect(await shown()).toBe(false);
+            // ...and none without a link at all
+            await arrive('');
+            await signIn();
+            expect(await shown()).toBe(false);
+        }, 120000);
+
         it('a code that is not good stays on the code, and says why', async () => {
             await withRegistration();
             await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
