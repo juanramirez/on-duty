@@ -128,6 +128,17 @@ describeIfBrowser('the webapp in a browser', () => {
         }
     }, 120000);
 
+    // Nobody signed in (the local service): the gear is the only place for the settings, and there is no person's button
+    it('keeps the settings in the gear when nobody is signed in', async () => {
+        await open();
+
+        expect(await evaluate(`getComputedStyle(document.querySelector('#settings-menu')).display`)).not.toBe('none');
+        expect(await evaluate(`document.querySelector('#api-panel').contains(document.querySelector('#lang-select'))`)).toBe(true);
+        expect(await evaluate(`getComputedStyle(document.querySelector('#user-menu')).display`)).toBe('none');
+        await evaluate(`document.querySelector('#api-toggle').click()`);
+        expect(await evaluate(`getComputedStyle(document.querySelector('#api-panel')).display`)).not.toBe('none');
+    }, 120000);
+
     // Red ring for the duties that break a hard constraint (even if they also break soft ones), yellow for the soft ones only, and a tooltip with the reasons
     it('rings the duties that break constraints and explains why on hover', async () => {
         await open({workerFile: SLOW_WORKER});
@@ -388,7 +399,7 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(edges).toEqual([]);
         }, 120000);
 
-        // The person is a button (avatar, name, arrow) that opens their account menu; the gear keeps the settings of the app
+        // The person is a button (avatar, first name, arrow) that opens their account menu, with the settings of the app: it replaces the gear
         it('shows the person as a button with their avatar and name, that opens the account menu', async () => {
             await withRegistration();
             await members.redeem('ana', (await members.createInvitation('root', {label: 'Ana'})).token);
@@ -414,13 +425,13 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(headerBadge.topGap).toBeLessThanOrEqual(10);
 
             expect(await evaluate(`document.querySelector('#user-toggle').tagName`)).toBe('BUTTON');
-            expect(await evaluate(`document.querySelector('#user-toggle').textContent.replace(/\\s+/g, ' ').trim()`)).toBe('AP Ana Pérez');
+            expect(await evaluate(`document.querySelector('#user-toggle').textContent.replace(/\\s+/g, ' ').trim()`)).toBe('AP Ana');
             expect(await evaluate(`!document.querySelector('#user-initials').classList.contains('hidden')`)).toBe(true);
             expect(await evaluate(`document.querySelector('#user-toggle').getAttribute('aria-expanded')`)).toBe('false');
             expect(await evaluate(`document.querySelector('#user-toggle').contains(document.querySelector('#user-name')) && document.querySelector('#user-toggle').contains(document.querySelector('#user-avatar'))`)).toBe(true);
             expect(await evaluate(`document.querySelector('#user-panel').classList.contains('hidden')`)).toBe(true);
 
-            // It opens the account menu (sign out, export, API keys...), and the gear stays for the settings of the app
+            // It opens the account menu (settings, sign out, export, API keys...)
             await evaluate(`document.querySelector('#user-toggle').click()`);
             expect(await evaluate(`document.querySelector('#user-panel').classList.contains('hidden')`)).toBe(false);
             expect(await evaluate(`document.querySelector('#user-toggle').getAttribute('aria-expanded')`)).toBe('true');
@@ -428,10 +439,13 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`document.querySelector('#user-panel').contains(document.querySelector('#keys-panel'))`)).toBe(true);
             expect(await evaluate(`document.querySelector('#api-panel').contains(document.querySelector('#signout-button'))`)).toBe(false);
 
-            // Opening the gear closes it; a click outside, or Escape, closes it too
-            await evaluate(`document.querySelector('#api-toggle').click()`);
-            expect(await evaluate(`document.querySelector('#user-panel').classList.contains('hidden')`)).toBe(true);
-            await evaluate(`document.querySelector('#user-toggle').click()`);
+            // One button for everything: the gear is gone and the settings of the app are in the account menu
+            expect(await evaluate(`getComputedStyle(document.querySelector('#settings-menu')).display`)).toBe('none');
+            expect(await evaluate(`['#api-input', '#lang-select', '#week-start-select'].map(id => document.querySelector('#user-panel').contains(document.querySelector(id)))`)).toEqual([true, true, true]);
+            expect(await evaluate(`document.querySelector('#api-panel').contains(document.querySelector('#lang-select'))`)).toBe(false);
+            // The button is in the colour of the accent, like Cartabón's, and shows only the first name
+            expect(await evaluate(`(() => { const style = getComputedStyle(document.querySelector('#user-toggle')); return [style.backgroundColor, style.color]; })()`)).toEqual(['rgb(185, 28, 28)', 'rgb(255, 255, 255)']);
+            // A click outside, or Escape, closes the menu
             await evaluate(`document.body.click()`);
             expect(await evaluate(`document.querySelector('#user-panel').classList.contains('hidden')`)).toBe(true);
             await evaluate(`document.querySelector('#user-toggle').click(); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}))`);
