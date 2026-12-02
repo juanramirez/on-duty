@@ -3,7 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // The history of schedules and the preferences are written by the browser itself, each person only in their own folder
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if request.auth != null && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid));
     }
 
     // The configurations are read and written only by the server (Admin credentials, which skip these rules)
@@ -17,6 +18,16 @@ service cloud.firestore {
     }
 
     match /creditHolds/{document} {
+      allow read, write: if false;
+    }
+
+    // Members and invitations (only the hash of each token): written and read only by the server. Being in `members` is what lets
+    // someone use their own folder above.
+    match /members/{document} {
+      allow read, write: if false;
+    }
+
+    match /invitations/{document} {
       allow read, write: if false;
     }
 

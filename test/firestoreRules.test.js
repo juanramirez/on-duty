@@ -7,8 +7,13 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const block = (path) => rules.match(new RegExp(`match ${escapeRegExp(path)} \\{([^}]*)\\}`))?.[1] ?? '';
 
 describe('firestore.rules', () => {
-    it('lets each person read and write only their own folder users/{uid}', () => {
-        expect(block('/users/{uid}/{document=**}')).toMatch(/allow read, write: if request\.auth != null && request\.auth\.uid == uid;/);
+    it('lets each member read and write only their own folder users/{uid}, and nobody who is not a member', () => {
+        expect(block('/users/{uid}/{document=**}')).toMatch(/allow read, write: if request\.auth != null && request\.auth\.uid == uid\s+&& exists\(\/databases\/\$\(database\)\/documents\/members\/\$\(request\.auth\.uid\)\);/);
+    });
+
+    it('keeps the members and the invitations (only the hashes of their tokens) away from browsers', () => {
+        expect(block('/members/{document}')).toMatch(/allow read, write: if false;/);
+        expect(block('/invitations/{document}')).toMatch(/allow read, write: if false;/);
     });
 
     it('keeps the configurations (userConfigs) away from browsers', () => {
