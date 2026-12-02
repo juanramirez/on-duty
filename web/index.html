@@ -95,6 +95,29 @@
                                 </label>
                             </div>
                             <div id="signout-container" class="hidden mt-3 grid gap-2 border-t border-line pt-3">
+                                <details id="invites-panel" class="hidden rounded-md border border-line bg-white px-3 py-2 text-sm">
+                                    <summary id="label-invites" class="cursor-pointer font-semibold text-slate-700"></summary>
+                                    <p id="invites-help" class="mt-2 text-xs text-slate-500"></p>
+                                    <p id="invites-quota" class="mt-1 text-xs font-semibold text-slate-600"></p>
+                                    <ul id="invites-list" class="mt-2 grid gap-1"></ul>
+                                    <form id="invites-form" class="mt-2 grid gap-2">
+                                        <input id="invites-name" type="text" maxlength="60" required class="h-9 min-w-0 rounded-md border border-line bg-white px-2 text-sm outline-none focus:ring-4 focus:ring-pine/20">
+                                        <label id="invites-grants-wrap" class="hidden flex items-center gap-2 text-xs text-slate-600">
+                                            <span id="label-invites-grants"></span>
+                                            <input id="invites-grants" type="number" min="0" max="1000" step="1" value="0" class="h-8 w-20 rounded-md border border-line px-2 text-sm">
+                                        </label>
+                                        <button id="invites-create" type="submit" class="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"></button>
+                                    </form>
+                                    <div id="invites-new" class="hidden mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+                                        <p id="invites-new-note"></p>
+                                        <code id="invites-new-value" class="mt-1 block select-all break-all font-mono text-[11px]"></code>
+                                        <button id="invites-copy" type="button" class="mt-2 rounded border border-amber-400 px-2 py-1 font-semibold hover:bg-amber-100"></button>
+                                    </div>
+                                    <div id="invites-admin" class="hidden mt-3 border-t border-line pt-2">
+                                        <p id="label-members" class="text-xs font-semibold text-slate-700"></p>
+                                        <ul id="members-list" class="mt-1 grid gap-1"></ul>
+                                    </div>
+                                </details>
                                 <details id="keys-panel" class="rounded-md border border-line bg-white px-3 py-2 text-sm">
                                     <summary id="label-keys" class="cursor-pointer font-semibold text-slate-700">API keys</summary>
                                     <p id="keys-help" class="mt-2 text-xs text-slate-500"></p>
@@ -146,6 +169,37 @@
         </header>
 
         <section id="message" class="hidden mt-4 rounded-md border px-4 py-3 text-sm"></section>
+
+        <!-- Login and registration: the service is by invitation, so nothing else is shown until the person is a member -->
+        <section id="gate" class="hidden mx-auto mt-10 w-full max-w-md rounded-md border border-line bg-white p-6 shadow-sm">
+            <div class="flex gap-4 border-b border-line text-sm font-semibold">
+                <button id="gate-tab-login" type="button" class="-mb-px border-b-2 pb-2"></button>
+                <button id="gate-tab-register" type="button" class="-mb-px border-b-2 pb-2"></button>
+            </div>
+            <h2 id="gate-title" class="mt-4 text-lg font-semibold text-ink"></h2>
+            <p id="gate-text" class="mt-1 text-sm text-slate-600"></p>
+            <div id="gate-token-box" class="mt-4 hidden">
+                <label id="gate-token-label" for="gate-token" class="block text-sm font-semibold text-slate-700"></label>
+                <input id="gate-token" type="text" autocomplete="off" spellcheck="false" class="mt-1 h-10 w-full rounded-md border border-line px-3 font-mono text-xs outline-none focus:ring-4 focus:ring-pine/20">
+                <p id="gate-token-status" class="mt-1 min-h-[1rem] text-xs" role="status"></p>
+            </div>
+            <p id="gate-error" class="mt-3 hidden rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert"></p>
+            <div id="gate-login-box" class="mt-4 grid gap-3">
+                <button id="gate-google" type="button" class="h-10 rounded-md bg-pine px-3 text-sm font-semibold text-white transition hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-pine/20"></button>
+                <form id="gate-email-form" class="grid gap-2 border-t border-line pt-3">
+                    <label id="gate-email-label" for="gate-email" class="text-sm font-semibold text-slate-700"></label>
+                    <input id="gate-email" type="email" required autocomplete="email" class="h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20">
+                    <button id="gate-email-send" type="submit" class="h-10 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"></button>
+                    <p id="gate-email-status" class="text-xs text-slate-600" role="status"></p>
+                </form>
+            </div>
+            <div id="gate-register-box" class="mt-4 hidden grid gap-2">
+                <button id="gate-register" type="button" class="h-10 rounded-md bg-pine px-3 text-sm font-semibold text-white transition hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-pine/20 disabled:opacity-50"></button>
+                <button id="gate-signout" type="button" class="text-sm font-semibold text-slate-500 hover:underline"></button>
+            </div>
+        </section>
+
+        <div id="app-content">
 
         <!-- The hard constraints cannot be met: say where, and let the person go ahead anyway -->
         <section id="infeasible-panel" class="hidden mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-900" role="alert">
@@ -404,6 +458,7 @@
                 </details>
             </section>
         </section>
+        </div><!-- end app-content -->
     </main>
 
     <footer class="border-t border-line">
@@ -687,6 +742,35 @@
                 freeLabel: 'Free',
                 betaFreeLabel: 'Free during the beta',
                 signInRequired: 'Sign in with Google to use On-duty.',
+                gateLoginTab: 'Sign in',
+                gateRegisterTab: 'Register',
+                gateLoginTitle: 'Sign in to On-duty',
+                gateRegisterTitle: 'Create your account',
+                gateLoginText: 'On-duty is by invitation. Sign in with the account you registered with.',
+                gateRegisterText: 'You need an invitation to register. Paste its token (or open the link you were sent), then continue with Google or an email link.',
+                gateNotRegistered: (who) => `You are signed in${who ? ` as ${who}` : ''}, but this account is not registered yet. Enter your invitation token to register.`,
+                gateTokenLabel: 'Invitation token',
+                gateRegisterButton: 'Register',
+                gateGoogle: 'Continue with Google',
+                gateEmailLabel: 'Or get a sign-in link by email',
+                gateSignout: 'Sign out',
+                inviteValid: (date) => `Valid invitation, expires ${date}.`,
+                inviteReasons: {used: 'This invitation has already been used.', expired: 'This invitation has expired.', missing: 'This invitation is not valid.'},
+                invites: 'Invitations',
+                invitesHelp: 'Each invitation is for one person, works once and expires in 14 days. Its link is shown only when it is created.',
+                invitesQuota: (remaining) => remaining === null ? 'As an administrator you can create as many as you need.' : `You can create ${remaining} more.`,
+                invitesNone: 'No invitations yet.',
+                inviteNote: 'Who is it for?',
+                inviteGrants: 'Invitations it gives them',
+                inviteCreate: 'Create invitation',
+                inviteLinkNote: 'Send this link. It is shown only once:',
+                inviteCopy: 'Copy link',
+                inviteCopied: 'Copied',
+                inviteStatus: {pending: 'pending', used: 'used', expired: 'expired'},
+                inviteRevoke: 'Revoke',
+                inviteRevokeConfirm: 'Revoke this invitation?',
+                members: 'Members and their invitations',
+                memberSave: 'Save',
                 creditsBalance: (n) => `Credits: ${n}`,
                 creditsCost: (max) => `This calculation costs at most ${max} credits.`,
                 creditsRules: 'You pay for what is calculated: if the search stops earlier (it stops improving, or you cancel) you pay less, with a minimum of 1 credit. If it fails with no result, nothing is charged.',
@@ -892,6 +976,35 @@
                 freeLabel: 'Gratis',
                 betaFreeLabel: 'Gratis durante la beta',
                 signInRequired: 'Inicia sesión con Google para usar On-duty.',
+                gateLoginTab: 'Entrar',
+                gateRegisterTab: 'Registrarse',
+                gateLoginTitle: 'Entra en On-duty',
+                gateRegisterTitle: 'Crea tu cuenta',
+                gateLoginText: 'On-duty es solo por invitación. Entra con la cuenta con la que te registraste.',
+                gateRegisterText: 'Necesitas una invitación para registrarte. Pega su token (o abre el enlace que te enviaron) y continúa con Google o con un enlace por correo.',
+                gateNotRegistered: (who) => `Has iniciado sesión${who ? ` como ${who}` : ''}, pero esta cuenta aún no está registrada. Escribe el token de tu invitación para registrarte.`,
+                gateTokenLabel: 'Token de invitación',
+                gateRegisterButton: 'Registrarme',
+                gateGoogle: 'Continuar con Google',
+                gateEmailLabel: 'O recibe un enlace de acceso por correo',
+                gateSignout: 'Cerrar sesión',
+                inviteValid: (date) => `Invitación válida, caduca el ${date}.`,
+                inviteReasons: {used: 'Esta invitación ya se ha usado.', expired: 'Esta invitación ha caducado.', missing: 'Esta invitación no es válida.'},
+                invites: 'Invitaciones',
+                invitesHelp: 'Cada invitación es para una persona, sirve una sola vez y caduca a los 14 días. Su enlace solo se muestra al crearla.',
+                invitesQuota: (remaining) => remaining === null ? 'Como administrador puedes crear todas las que necesites.' : `Puedes crear ${remaining} más.`,
+                invitesNone: 'Aún no hay invitaciones.',
+                inviteNote: '¿Para quién es?',
+                inviteGrants: 'Invitaciones que le da',
+                inviteCreate: 'Crear invitación',
+                inviteLinkNote: 'Envía este enlace. Solo se muestra una vez:',
+                inviteCopy: 'Copiar enlace',
+                inviteCopied: 'Copiado',
+                inviteStatus: {pending: 'pendiente', used: 'usada', expired: 'caducada'},
+                inviteRevoke: 'Revocar',
+                inviteRevokeConfirm: '¿Revocar esta invitación?',
+                members: 'Miembros y sus invitaciones',
+                memberSave: 'Guardar',
                 creditsBalance: (n) => `Créditos: ${n}`,
                 creditsCost: (max) => `Este cálculo cuesta como máximo ${max} créditos.`,
                 creditsRules: 'Pagas lo que se calcula: si la búsqueda se detiene antes (porque ya no mejora o porque la cancelas) pagas menos, con un mínimo de 1 crédito. Si falla y no hay ningún resultado, no se cobra nada.',
@@ -1078,6 +1191,7 @@
         el.labelLanguage.textContent = t.labelLanguage;
         el.labelSignin.textContent = t.signin;
         el.labelEmailSignin.textContent = t.emailSignin;
+        applyInviteTexts();
         el.labelEmailInput.textContent = t.emailLabel;
         el.emailSend.textContent = t.emailSend;
         el.labelSignout.textContent = t.signout;
@@ -2340,13 +2454,277 @@
             syncModalSegmentsFromInputs();
         });
 
-        auth.onAuthStateChanged(async (user) => {
-            currentUser = user;
-            el.signinButton.classList.toggle('hidden', !!user);
-            el.emailSignin.classList.toggle('hidden', !!user);
-            el.userMenu.classList.toggle('hidden', !user);
-            el.signoutContainer.classList.toggle('hidden', !user);
+        // ---- Registration: the service is by invitation (the server says so in /api/public-config) ----
+        // Only touches the DOM and `t`, so it can run before the rest of the page is set up (it is part of the language texts)
+        function applyInviteTexts() {
+            const set = (id, text) => { document.querySelector(id).textContent = text; };
+            set('#gate-tab-login', t.gateLoginTab);
+            set('#gate-tab-register', t.gateRegisterTab);
+            set('#gate-token-label', t.gateTokenLabel);
+            set('#gate-register', t.gateRegisterButton);
+            set('#gate-google', t.gateGoogle);
+            set('#gate-email-label', t.gateEmailLabel);
+            set('#gate-email-send', t.emailSend);
+            set('#gate-signout', t.gateSignout);
+            set('#label-invites', t.invites);
+            set('#invites-help', t.invitesHelp);
+            set('#invites-create', t.inviteCreate);
+            set('#label-invites-grants', t.inviteGrants);
+            set('#invites-copy', t.inviteCopy);
+            set('#label-members', t.members);
+            document.querySelector('#invites-name').placeholder = t.inviteNote;
+            document.querySelector('#invites-name').setAttribute('aria-label', t.inviteNote);
+        }
 
+        const gate = {
+            box: document.querySelector('#gate'),
+            content: document.querySelector('#app-content'),
+            tabLogin: document.querySelector('#gate-tab-login'),
+            tabRegister: document.querySelector('#gate-tab-register'),
+            title: document.querySelector('#gate-title'),
+            text: document.querySelector('#gate-text'),
+            tokenBox: document.querySelector('#gate-token-box'),
+            token: document.querySelector('#gate-token'),
+            tokenStatus: document.querySelector('#gate-token-status'),
+            error: document.querySelector('#gate-error'),
+            loginBox: document.querySelector('#gate-login-box'),
+            google: document.querySelector('#gate-google'),
+            emailForm: document.querySelector('#gate-email-form'),
+            email: document.querySelector('#gate-email'),
+            emailSend: document.querySelector('#gate-email-send'),
+            emailStatus: document.querySelector('#gate-email-status'),
+            registerBox: document.querySelector('#gate-register-box'),
+            register: document.querySelector('#gate-register'),
+            signout: document.querySelector('#gate-signout')
+        };
+        const inv = {
+            panel: document.querySelector('#invites-panel'),
+            quota: document.querySelector('#invites-quota'),
+            list: document.querySelector('#invites-list'),
+            form: document.querySelector('#invites-form'),
+            name: document.querySelector('#invites-name'),
+            grantsWrap: document.querySelector('#invites-grants-wrap'),
+            grants: document.querySelector('#invites-grants'),
+            fresh: document.querySelector('#invites-new'),
+            freshNote: document.querySelector('#invites-new-note'),
+            freshValue: document.querySelector('#invites-new-value'),
+            copy: document.querySelector('#invites-copy'),
+            admin: document.querySelector('#invites-admin'),
+            members: document.querySelector('#members-list')
+        };
+
+        let loginRequired = false;      // the server only lets in registered members
+        let me = null;                  // what the server says about the person: registered, administrator, invitations they may create
+        let gateMode = 'login';
+
+        // The invitation token: from the link (?invite=...), kept while the person logs in (an email link reloads the page)
+        const INVITE_KEY = 'onDutyInvite';
+        const storedInvite = () => { try { return localStorage.getItem(INVITE_KEY) || ''; } catch { return ''; } };
+        const storeInvite = (token) => { try { token ? localStorage.setItem(INVITE_KEY, token) : localStorage.removeItem(INVITE_KEY); } catch { /* the field still works */ } };
+
+        const linkParams = new URLSearchParams(location.search);
+        if (linkParams.get('invite')) {
+            storeInvite(linkParams.get('invite').trim());
+            linkParams.delete('invite');
+            const rest = linkParams.toString();
+            history.replaceState({}, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+        }
+
+        const publicConfigReady = (async () => {
+            try { loginRequired = (await request('/api/public-config')).loginRequired === true; } catch { loginRequired = false; }
+        })();
+
+        let tokenCheck = 0;
+        const checkInviteToken = async () => {
+            const token = gate.token.value.trim();
+            const mine = ++tokenCheck;
+            gate.tokenStatus.textContent = '';
+            if (!token) return;
+            try {
+                const result = await request('/api/invitations/check', {method: 'POST', body: JSON.stringify({token})});
+                if (mine !== tokenCheck) return;
+                const date = result.valid ? new Intl.DateTimeFormat(locale, {dateStyle: 'long'}).format(new Date(result.expiresAt)) : '';
+                gate.tokenStatus.textContent = result.valid ? t.inviteValid(date) : (t.inviteReasons[result.reason] || t.inviteReasons.missing);
+                gate.tokenStatus.className = `mt-1 min-h-[1rem] text-xs ${result.valid ? 'text-emerald-700' : 'text-red-700'}`;
+            } catch { /* the check is a convenience: registering says it again */ }
+        };
+
+        const showGate = ({mode = gateMode, error = ''} = {}) => {
+            gateMode = mode;
+            const signedIn = Boolean(currentUser);
+            const register = mode === 'register';
+            gate.box.classList.remove('hidden');
+            gate.content.classList.add('hidden');
+            el.historyPanel.classList.add('hidden');
+            el.signinButton.classList.add('hidden');
+            el.emailSignin.classList.add('hidden');
+
+            [[gate.tabLogin, !register], [gate.tabRegister, register]].forEach(([tab, active]) => {
+                tab.className = `-mb-px border-b-2 pb-2 ${active ? 'border-pine text-pine' : 'border-transparent text-slate-500 hover:text-ink'}`;
+            });
+            gate.title.textContent = register ? t.gateRegisterTitle : t.gateLoginTitle;
+            gate.text.textContent = signedIn && register ? t.gateNotRegistered(currentUser.email || currentUser.displayName || '') : (register ? t.gateRegisterText : t.gateLoginText);
+            gate.tokenBox.classList.toggle('hidden', !register);
+            if (register && !gate.token.value) gate.token.value = storedInvite();
+            gate.loginBox.classList.toggle('hidden', signedIn);
+            gate.registerBox.classList.toggle('hidden', !signedIn);
+            gate.error.textContent = error;
+            gate.error.classList.toggle('hidden', !error);
+            if (register) checkInviteToken();
+        };
+
+        const hideGate = () => {
+            gate.box.classList.add('hidden');
+            gate.content.classList.remove('hidden');
+            el.signinButton.classList.toggle('hidden', Boolean(currentUser));
+            el.emailSignin.classList.toggle('hidden', Boolean(currentUser));
+        };
+
+        // Joins with the token; on success `me` is the registered person, otherwise the gate says what is wrong
+        const redeemInvite = async (token) => {
+            try {
+                me = await request('/api/register', {method: 'POST', body: JSON.stringify({token})});
+                storeInvite('');
+                gate.token.value = '';
+                return true;
+            } catch (err) {
+                showGate({mode: 'register', error: err.message});
+                return false;
+            }
+        };
+
+        gate.tabLogin.addEventListener('click', () => showGate({mode: 'login'}));
+        gate.tabRegister.addEventListener('click', () => showGate({mode: 'register'}));
+        gate.token.addEventListener('input', () => { storeInvite(gate.token.value.trim()); checkInviteToken(); });
+        gate.google.addEventListener('click', () => el.signinButton.click());
+        gate.signout.addEventListener('click', () => auth.signOut());
+        gate.register.addEventListener('click', async () => {
+            const token = gate.token.value.trim();
+            if (!token) { showGate({mode: 'register', error: t.inviteReasons.missing}); return; }
+            gate.register.disabled = true;
+            try {
+                if (await redeemInvite(token)) await enterApp();
+            } finally {
+                gate.register.disabled = false;
+            }
+        });
+
+        // Signing in by email link from the gate (the same flow as the header's: the page comes back and finishes it)
+        gate.emailForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            gate.emailSend.disabled = true;
+            gate.emailStatus.textContent = '';
+            try {
+                const email = gate.email.value.trim();
+                await auth.sendSignInLinkToEmail(email, {url: location.origin + location.pathname, handleCodeInApp: true});
+                localStorage.setItem(EMAIL_KEY, email);
+                gate.emailStatus.textContent = t.emailSent;
+            } catch (err) {
+                gate.emailStatus.textContent = err.message;
+            } finally {
+                gate.emailSend.disabled = false;
+            }
+        });
+
+        // Invitations: own list, creating them (the link is shown once) and, for administrators, who is in and each one's quota
+        const inviteLink = (token) => `${location.origin}${location.pathname}?invite=${encodeURIComponent(token)}`;
+
+        const renderInviteQuota = () => {
+            const quota = me?.invitations?.quota ?? 0;
+            const show = Boolean(me?.registered) && (me.isAdmin || quota > 0);
+            inv.panel.classList.toggle('hidden', !show);
+            inv.admin.classList.toggle('hidden', !me?.isAdmin);
+            inv.grantsWrap.classList.toggle('hidden', !me?.isAdmin);
+            inv.quota.textContent = show ? t.invitesQuota(me.isAdmin ? null : me.invitations.remaining) : '';
+            inv.form.classList.toggle('hidden', !show || !me.canInvite);
+        };
+
+        const renderInvitations = (invitations) => {
+            inv.list.replaceChildren(...(invitations.length === 0
+                ? [Object.assign(document.createElement('li'), {className: 'text-xs text-slate-500', textContent: t.invitesNone})]
+                : invitations.map(item => {
+                    const row = document.createElement('li');
+                    row.className = 'flex items-center justify-between gap-2 text-xs';
+                    const status = item.used ? 'used' : (new Date(item.expiresAt) <= new Date() ? 'expired' : 'pending');
+                    row.append(Object.assign(document.createElement('span'), {className: 'min-w-0 truncate', textContent: `${item.label} · ${t.inviteStatus[status]}`}));
+                    if (!item.used) {
+                        const revoke = Object.assign(document.createElement('button'), {type: 'button', className: 'shrink-0 font-semibold text-red-600 hover:underline', textContent: t.inviteRevoke});
+                        revoke.addEventListener('click', async () => {
+                            if (!confirm(t.inviteRevokeConfirm)) return;
+                            try {
+                                await request(`/api/invitations/${encodeURIComponent(item.id)}`, {method: 'DELETE'});
+                                await loadInvites();
+                            } catch (err) {
+                                showMessage({type: 'error', text: err.message});
+                            }
+                        });
+                        row.append(revoke);
+                    }
+                    return row;
+                })));
+        };
+
+        const renderMembers = (members) => {
+            inv.members.replaceChildren(...members.map(member => {
+                const row = document.createElement('li');
+                row.className = 'flex items-center justify-between gap-2 text-xs';
+                row.append(Object.assign(document.createElement('span'), {className: 'min-w-0 truncate', textContent: `${member.email || member.uid} (${member.invitesCreated})`}));
+                const quota = Object.assign(document.createElement('input'), {type: 'number', min: 0, max: 1000, step: 1, value: member.inviteQuota, className: 'h-8 w-16 shrink-0 rounded-md border border-line px-2 text-sm'});
+                quota.setAttribute('aria-label', t.invites);
+                const save = Object.assign(document.createElement('button'), {type: 'button', className: 'shrink-0 font-semibold text-pine hover:underline', textContent: t.memberSave});
+                save.addEventListener('click', async () => {
+                    try {
+                        await request(`/api/admin/members/${encodeURIComponent(member.uid)}`, {method: 'PUT', body: JSON.stringify({inviteQuota: Number(quota.value)})});
+                        await loadInvites();
+                    } catch (err) {
+                        showMessage({type: 'error', text: err.message});
+                    }
+                });
+                row.append(quota, save);
+                return row;
+            }));
+        };
+
+        const loadInvites = async () => {
+            me = await request('/api/me');
+            renderInviteQuota();
+            if (inv.panel.classList.contains('hidden')) return;
+            renderInvitations((await request('/api/invitations')).invitations);
+            if (me.isAdmin) renderMembers((await request('/api/admin/members')).members);
+        };
+
+        inv.panel.addEventListener('toggle', () => {
+            if (!inv.panel.open) { inv.fresh.classList.add('hidden'); inv.freshValue.textContent = ''; return; }
+            loadInvites().catch(err => showMessage({type: 'error', text: err.message}));
+        });
+
+        inv.form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            try {
+                const body = {label: inv.name.value, ...(me?.isAdmin ? {grants: Number(inv.grants.value) || 0} : {})};
+                const created = await request('/api/invitations', {method: 'POST', body: JSON.stringify(body)});
+                inv.name.value = '';
+                inv.freshNote.textContent = t.inviteLinkNote;
+                inv.freshValue.textContent = inviteLink(created.token);
+                inv.fresh.classList.remove('hidden');
+                await loadInvites();
+            } catch (err) {
+                showMessage({type: 'error', text: err.message});
+            }
+        });
+
+        inv.copy.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(inv.freshValue.textContent);
+                inv.copy.textContent = t.inviteCopied;
+                setTimeout(() => { inv.copy.textContent = t.inviteCopy; }, 1500);
+            } catch { /* the link is selectable by hand */ }
+        });
+
+        // A registered person (or the local, single-user service): the user menu, their settings, configuration and history
+        const enterApp = async () => {
+            const user = currentUser;
+            hideGate();
             if (user) {
                 const initials = (user.displayName || user.email || '?')
                     .split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
@@ -2367,6 +2745,7 @@
                     await loadConfig();
                     await loadHistory();
                     refreshCredits();
+                    if (loginRequired) renderInviteQuota();
                 } catch (err) {
                     showMessage({type: 'error', text: err.message});
                 }
@@ -2374,6 +2753,37 @@
                 el.historyPanel.classList.add('hidden');
                 loadConfig().catch(err => showMessage({type: 'error', text: err.message}));
             }
+        };
+
+        auth.onAuthStateChanged(async (user) => {
+            currentUser = user;
+            el.signinButton.classList.toggle('hidden', !!user);
+            el.emailSignin.classList.toggle('hidden', !!user);
+            el.userMenu.classList.toggle('hidden', !user);
+            el.signoutContainer.classList.toggle('hidden', !user);
+
+            await publicConfigReady;
+            if (loginRequired) {
+                if (!user) {
+                    me = null;
+                    inv.panel.classList.add('hidden');
+                    showGate({mode: storedInvite() ? 'register' : 'login'});
+                    return;
+                }
+                try {
+                    me = await request('/api/me');
+                } catch (err) {
+                    showMessage({type: 'error', text: err.message});
+                    return;
+                }
+                if (!me.registered) {
+                    // With an invitation at hand (from its link, kept while logging in) joining is automatic
+                    const token = storedInvite();
+                    if (!token) { showGate({mode: 'register'}); return; }
+                    if (!await redeemInvite(token)) return;
+                }
+            }
+            await enterApp();
         });
 
         el.signinButton.addEventListener('click', () => {

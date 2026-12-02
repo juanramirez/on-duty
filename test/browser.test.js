@@ -6,8 +6,9 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createServer} from '../lib/server.js';
 import {createCredits} from '../lib/credits.js';
 import {createApiKeys} from '../lib/api-keys.js';
+import {createMembers} from '../lib/members.js';
 import {createLocalStore, createUserConfigStore} from '../lib/user-config-store.js';
-import {createMemoryApiKeysBackend, createMemoryBackend, createMemoryCreditsBackend} from '../lib/stores/memory.js';
+import {createMemoryApiKeysBackend, createMemoryBackend, createMemoryCreditsBackend, createMemoryMembersBackend} from '../lib/stores/memory.js';
 import {AuthError} from '../lib/auth.js';
 import {copyConfigDir, smallConfig} from './helpers.js';
 
@@ -146,6 +147,91 @@ describeIfBrowser('the webapp in a browser', () => {
             await evaluate(`document.querySelector('#stop-button').click()`).catch(() => {});
         }
     }, 120000);
+
+    // The service is by invitation: nothing but the login and registration screen is shown until the person is a member
+    describe('behind registration', () => {
+        let members;
+        const withRegistration = async () => {
+            members = createMembers({backend: createMemoryMembersBackend(), adminUids: ['root']});
+            const auth = {authenticate: async (req) => {
+                const match = String(req.headers.authorization ?? '').match(/^Bearer token-(\w+)$/);
+                if (!match) throw new AuthError('Authentication required');
+                return {uid: match[1], email: `${match[1]}@example.com`};
+            }};
+            const store = createUserConfigStore({backend: createMemoryBackend(), loadDefaults: async () => smallConfig([['dflt', 'Default'], ['dflt2', 'Default Two']])});
+            await open({auth, store, members});
+        };
+        const visible = (id) => evaluate(`!document.querySelector('${id}').classList.contains('hidden')`);
+        const signInAs = (uid) => evaluate(`currentUser = {getIdToken: async () => 'token-${uid}', email: '${uid}@example.com'}`);
+
+        it('shows only the login screen to someone who is not signed in', async () => {
+            await withRegistration();
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
+
+            expect(await visible('#app-content')).toBe(false);
+            expect(await visible('#gate-google')).toBe(true);
+            expect(await visible('#gate-token-box')).toBe(false);
+            await evaluate(`document.querySelector('#gate-tab-register').click()`);
+            expect(await visible('#gate-token-box')).toBe(true);
+        }, 120000);
+
+        it('opens the registration with the token of the link, says it is valid, and registers once signed in', async () => {
+            await withRegistration();
+            const {token} = await members.createInvitation('root', {label: 'Ana'});
+            await send('Page.navigate', {url: `${base}/?invite=${token}`});
+            await waitUntil(`document.readyState === 'complete' && document.querySelector('#gate-token')?.value`, 'the token to be filled in');
+
+            expect(await evaluate(`location.search`)).toBe('');
+            expect(await evaluate(`document.querySelector('#gate-token').value`)).toBe(token);
+            expect(await visible('#gate-token-box')).toBe(true);
+            await waitUntil(`/^Valid invitation, expires/.test(document.querySelector('#gate-token-status').textContent)`, 'the token to be checked');
+
+            await signInAs('ana');
+            await evaluate(`showGate({mode: 'register'})`);
+            expect(await visible('#gate-register-box')).toBe(true);
+            await evaluate(`document.querySelector('#gate-register').click()`);
+            await waitUntil(`document.querySelector('#gate').classList.contains('hidden')`, 'the gate to close');
+
+            expect(await visible('#app-content')).toBe(true);
+            expect(await members.isMember('ana')).toBe(true);
+            expect(await evaluate(`localStorage.getItem('onDutyInvite')`)).toBeNull();
+        }, 120000);
+
+        it('says why when the token does not work, and keeps the person out', async () => {
+            await withRegistration();
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
+            await signInAs('bob');
+            await evaluate(`showGate({mode: 'register'}); document.querySelector('#gate-token').value = 'inv_made-up'; document.querySelector('#gate-register').click()`);
+            await waitUntil(`!document.querySelector('#gate-error').classList.contains('hidden')`, 'the error');
+
+            expect(await evaluate(`document.querySelector('#gate-error').textContent`)).toBe('That invitation is not valid.');
+            expect(await visible('#app-content')).toBe(false);
+            expect(await members.isMember('bob')).toBe(false);
+        }, 120000);
+
+        it('lets an administrator create an invitation and shows its link once', async () => {
+            await withRegistration();
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
+            await signInAs('root');
+            await evaluate(`request('/api/me').then(info => { me = info; hideGate(); renderInviteQuota(); })`);
+            await waitUntil(`!document.querySelector('#invites-panel').classList.contains('hidden')`, 'the invitations panel');
+            await evaluate(`document.querySelector('#invites-panel').open = true`);
+            await waitUntil(`document.querySelector('#invites-list').textContent.includes('No invitations yet.')`, 'the list');
+
+            await evaluate(`document.querySelector('#invites-name').value = 'Cat'; document.querySelector('#invites-grants').value = '2'; document.querySelector('#invites-create').click()`);
+            await waitUntil(`!document.querySelector('#invites-new').classList.contains('hidden')`, 'the link');
+
+            const link = await evaluate(`document.querySelector('#invites-new-value').textContent`);
+            expect(link).toMatch(/\?invite=inv_/);
+            expect(await evaluate(`document.querySelector('#invites-list').textContent`)).toBe('Cat · pendingRevoke');
+            const token = decodeURIComponent(link.split('?invite=')[1]);
+            expect(await members.check(token)).toMatchObject({valid: true});
+
+            // Closing the panel hides the link that was shown
+            await evaluate(`document.querySelector('#invites-panel').open = false`);
+            await waitUntil(`document.querySelector('#invites-new').classList.contains('hidden')`, 'the link to be hidden');
+        }, 120000);
+    });
 
     // Nobody can do Wednesdays: the server knows before calculating, and the page says so and offers to go ahead anyway
     describe('when the hard constraints cannot be met', () => {
