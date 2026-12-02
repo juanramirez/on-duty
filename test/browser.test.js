@@ -390,7 +390,7 @@ describeIfBrowser('the webapp in a browser', () => {
             await evaluate(`document.querySelector('#export-data-button').click()`);
             await waitUntil(`window.downloaded`, 'the download');
 
-            expect(await evaluate(`window.downloaded`)).toBe('on-duty-data.json');
+            expect(await evaluate(`window.downloaded`)).toBe('pulso-data.json');
             const data = JSON.parse(await evaluate(`window.blobs[0].text()`));
             expect(data.uid).toBe('ann');
             expect(data.config.doctors.map(doctor => doctor.id)).toEqual(['zoe', 'zed']);

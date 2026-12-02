@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>On-duty</title>
+    <title>Pulso</title>
     <link rel="stylesheet" href="/vendor/tailwind.css">
     <script src="/vendor/chart.umd.js"></script>
     <script src="/vendor/firebase-app-compat.js"></script>
@@ -26,7 +26,7 @@
         <header class="border-b border-line pb-5">
             <div class="flex items-center justify-between gap-4">
                 <div class="flex items-center gap-2">
-                    <p class="text-sm font-semibold uppercase tracking-wide text-accent">ON-DUTY</p>
+                    <p class="text-sm font-semibold uppercase tracking-wide text-accent">PULSO</p>
                     <span id="pricing-tier-badge" class="hidden rounded-full bg-slate-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
                     <span id="version-badge" class="hidden rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
                 </div>
@@ -152,7 +152,7 @@
                 </div><!-- end top controls row -->
                 <div class="flex items-center gap-2">
                     <a
-                        href="mailto:juan.ramirez.ruiz@gmail.com?subject=On-duty%20Feedback"
+                        href="mailto:juan.ramirez.ruiz@gmail.com?subject=Pulso%20Feedback"
                         class="flex h-7 items-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-xs font-medium text-slate-500 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"
                     >
                         <svg class="h-3.5 w-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
@@ -477,7 +477,7 @@
 
     <footer class="border-t border-line">
         <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-            <p class="text-xs text-slate-400">On-duty</p>
+            <p class="text-xs text-slate-400">Pulso</p>
             <p id="app-version" class="text-xs text-slate-400"></p>
         </div>
     </footer>
@@ -755,12 +755,12 @@
                 estimatedCost: 'Estimated cost:',
                 freeLabel: 'Free',
                 betaFreeLabel: 'Free during the beta',
-                signInRequired: 'Sign in with Google to use On-duty.',
+                signInRequired: 'Sign in with Google to use Pulso.',
                 gateLoginTab: 'Sign in',
                 gateRegisterTab: 'Register',
-                gateLoginTitle: 'Sign in to On-duty',
+                gateLoginTitle: 'Sign in to Pulso',
                 gateRegisterTitle: 'Create your account',
-                gateLoginText: 'On-duty is by invitation. Sign in with the account you registered with.',
+                gateLoginText: 'Pulso is by invitation. Sign in with the account you registered with.',
                 gateRegisterText: 'You need an invitation to register. Paste its token (or open the link you were sent), then continue with Google or an email link.',
                 gateNotRegistered: (who) => `You are signed in${who ? ` as ${who}` : ''}, but this account is not registered yet. Enter your invitation token to register.`,
                 gateTokenLabel: 'Invitation token',
@@ -852,7 +852,7 @@
                 emailConfirm: 'Confirm your email to finish signing in',
                 signout: 'Sign out',
                 apiKeys: 'API keys',
-                apiKeysHelp: 'For the command line (on-duty login). A key acts as you, except for managing keys, erasing the account and granting credits.',
+                apiKeysHelp: 'For the command line (pulso login). A key acts as you, except for managing keys, erasing the account and granting credits.',
                 apiKeyName: 'Name, e.g. my laptop',
                 apiKeyCreate: 'Create',
                 apiKeyRevoke: 'Revoke',
@@ -991,12 +991,12 @@
                 estimatedCost: 'Coste estimado:',
                 freeLabel: 'Gratis',
                 betaFreeLabel: 'Gratis durante la beta',
-                signInRequired: 'Inicia sesión con Google para usar On-duty.',
+                signInRequired: 'Inicia sesión con Google para usar Pulso.',
                 gateLoginTab: 'Entrar',
                 gateRegisterTab: 'Registrarse',
-                gateLoginTitle: 'Entra en On-duty',
+                gateLoginTitle: 'Entra en Pulso',
                 gateRegisterTitle: 'Crea tu cuenta',
-                gateLoginText: 'On-duty es solo por invitación. Entra con la cuenta con la que te registraste.',
+                gateLoginText: 'Pulso es solo por invitación. Entra con la cuenta con la que te registraste.',
                 gateRegisterText: 'Necesitas una invitación para registrarte. Pega su token (o abre el enlace que te enviaron) y continúa con Google o con un enlace por correo.',
                 gateNotRegistered: (who) => `Has iniciado sesión${who ? ` como ${who}` : ''}, pero esta cuenta aún no está registrada. Escribe el token de tu invitación para registrarte.`,
                 gateTokenLabel: 'Token de invitación',
@@ -1088,7 +1088,7 @@
                 emailConfirm: 'Confirma tu correo para terminar de entrar',
                 signout: 'Cerrar sesión',
                 apiKeys: 'Claves de API',
-                apiKeysHelp: 'Para la línea de comandos (on-duty login). Una clave actúa como tú, salvo para gestionar claves, borrar la cuenta y dar créditos.',
+                apiKeysHelp: 'Para la línea de comandos (pulso login). Una clave actúa como tú, salvo para gestionar claves, borrar la cuenta y dar créditos.',
                 apiKeyName: 'Nombre, p. ej. mi portátil',
                 apiKeyCreate: 'Crear',
                 apiKeyRevoke: 'Revocar',
@@ -2887,7 +2887,7 @@
                 const data = await request('/api/account/export');
                 const link = document.createElement('a');
                 link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
-                link.download = 'on-duty-data.json';
+                link.download = 'pulso-data.json';
                 link.click();
                 URL.revokeObjectURL(link.href);
             } catch (err) {

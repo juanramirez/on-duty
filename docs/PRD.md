@@ -1,8 +1,8 @@
-# On-duty — Product Requirements Document
+# Pulso — Product Requirements Document
 
 ## Overview
 
-**On-duty** is a web application that generates fair, constraint-aware on-duty schedules for hospital services. It uses an evolutionary algorithm to balance duty counts, respect availability constraints, and honour personal preferences — reducing the time and conflict that manual scheduling causes in medical teams.
+**Pulso** is a web application that generates fair, constraint-aware on-duty schedules for hospital services. It uses an evolutionary algorithm to balance duty counts, respect availability constraints, and honour personal preferences — reducing the time and conflict that manual scheduling causes in medical teams.
 
 The initial version is a local CLI and REST API. The product direction is to evolve it into a hosted, multi-tenant web application with self-service configuration and usage-based pricing.
 
@@ -61,7 +61,7 @@ The formula uses sublinear scaling so extreme configurations do not produce unre
 | Pro | `medium` | Regular use. ~€1 – €10 per generation. |
 | Enterprise | `high` | Large services, high-complexity schedules. ~€5 – €50 per generation. |
 
-The active tier is shown as a badge next to the On-duty logotype.
+The active tier is shown as a badge next to the Pulso logotype.
 
 ---
 

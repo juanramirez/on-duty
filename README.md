@@ -1,5 +1,5 @@
-# <img src="docs/logo.svg" alt="" width="48" height="48" align="absmiddle"/> On-duty-organizer
-**On-duty-organizer** is an open-source on-duty schedule organizer for hospital services built with NodeJS. It was started in 2017 to reduce the time, energy and discussions that on-duty scheduling consumed in a paediatric hospital service. _On-duty_ takes into account doctor preferences, availability constraints and fairness criteria to generate optimal on-duty schedules using [evolutionary algorithms](https://en.wikipedia.org/wiki/Evolutionary_algorithm).
+# <img src="docs/logo.svg" alt="" width="48" height="48" align="absmiddle"/> Pulso
+**Pulso** is an open-source on-duty schedule organizer for hospital services built with NodeJS. It was started in 2017 to reduce the time, energy and discussions that on-duty scheduling consumed in a paediatric hospital service. _On-duty_ takes into account doctor preferences, availability constraints and fairness criteria to generate optimal on-duty schedules using [evolutionary algorithms](https://en.wikipedia.org/wiki/Evolutionary_algorithm).
 
 Theoretically, a similar approach could be used to organize on-duty days in any kind of professional service which requires someone to always be on-duty.
 
@@ -26,15 +26,15 @@ yarn start -- --month 2024-03
 The same command is also a client of the REST API of a running service (yours, or a hosted one), with a personal API key:
 
 ```bash
-on-duty login --url https://on-duty.example.com   # asks for the key (create it on the website: "API keys", shown once)
-on-duty credits                                    # balance and latest movements
-on-duty quote --month 2026-12                      # what a calculation costs at most
-on-duty generate --month 2026-12 --out plan.txt    # calculate on the service (Ctrl+C keeps the best schedule so far)
-on-duty config get --out config.json               # your doctors, dates and weights...
-on-duty config put config.json                     # ...edited, and back
+pulso login --url https://on-duty.example.com   # asks for the key (create it on the website: "API keys", shown once)
+pulso credits                                    # balance and latest movements
+pulso quote --month 2026-12                      # what a calculation costs at most
+pulso generate --month 2026-12 --out plan.txt    # calculate on the service (Ctrl+C keeps the best schedule so far)
+pulso config get --out config.json               # your doctors, dates and weights...
+pulso config put config.json                     # ...edited, and back
 ```
 
-(`yarn link` or `npm link` installs the `on-duty` command; otherwise use `node lib/index.js ...`.) `on-duty --month YYYY-MM` without a command, and `generate --local`, still calculate on this machine with `config/*.js`.
+(`yarn link` or `npm link` installs the `pulso` command, also available under its old name `on-duty`; otherwise use `node lib/index.js ...`.) `pulso --month YYYY-MM` without a command, and `generate --local`, still calculate on this machine with `config/*.js`.
 
 - The address and key are kept in `~/.config/on-duty/credentials.json` (mode 600). `ON_DUTY_URL` and `ON_DUTY_API_KEY` override it, e.g. in CI. The key is only sent over `https://` (or to `localhost`).
 - Keys are created, listed and revoked on the website (`GET/POST /api/keys`, `DELETE /api/keys/:id`; at most 5 per person). Only a SHA-256 of each key is stored (Firestore collection `apiKeys`, closed to browsers like the others).
