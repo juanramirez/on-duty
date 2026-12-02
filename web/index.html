@@ -205,9 +205,10 @@
         <!-- The landing: the photo, the mark and a card. The service is by invitation, so nothing else is shown until the person is a member -->
         <section id="gate" class="hidden mx-auto my-auto flex w-full max-w-sm flex-col items-center py-10 text-center">
             <img src="/vendor/logo.svg" alt="" class="h-24 w-24 drop-shadow-lg">
-            <div class="mt-5 flex items-center gap-3">
+            <!-- The name is centred on its own; the badge hangs off its right side, aligned with the top of the line of text -->
+            <div class="relative mt-5">
                 <h1 id="gate-brand" class="halo text-5xl font-bold tracking-tight text-ink">Pulso</h1>
-                <span id="gate-badge" class="hidden rounded-full bg-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-white"></span>
+                <span id="gate-badge" class="absolute left-full top-1.5 ml-2 hidden rounded-full bg-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-white"></span>
             </div>
             <p id="gate-tagline" class="halo-strong mt-3 text-balance text-lg font-semibold text-slate-900"></p>
             <svg id="gate-ecg" viewBox="0 0 240 28" class="mt-3 h-7 w-60 text-accent" aria-hidden="true">
@@ -793,7 +794,7 @@
                 betaFreeLabel: 'Free during the beta',
                 signInRequired: 'Sign in with Google to use Pulso.',
                 gateNotRegistered: (who) => `You are signed in${who ? ` as ${who}` : ''}, but this account is not registered yet. Enter your invitation token to register.`,
-                gateTagline: 'Automatic hospital on-call schedule generator',
+                gateTagline: 'Automatic hospital on‑call schedule generator',
                 gateEntry: 'Entry by invitation only',
                 gateTokenPlaceholder: 'Invitation code',
                 gateContinue: 'Continue',

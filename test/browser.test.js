@@ -178,8 +178,21 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`document.documentElement.hasAttribute('data-login-required')`)).toBe(true);
             expect(await text('#gate-brand')).toBe('Pulso');
             expect(await text('#gate-badge')).toBe('beta');
-            expect(await text('#gate-tagline')).toBe('Automatic hospital on-call schedule generator');
+            expect(await text('#gate-tagline')).toBe('Automatic hospital on\u2011call schedule generator');      // (a non-breaking hyphen: "on-call" is not split across lines)
             expect(await visible('#gate-badge')).toBe(true);
+            // The name is centred in the landing; the badge sits to its right, with its top at the top of the line of text
+            const layout = await evaluate(`(() => {
+                const rect = (id) => document.querySelector(id).getBoundingClientRect();
+                const brand = rect('#gate-brand'), badge = rect('#gate-badge'), tagline = rect('#gate-tagline'), page = document.documentElement.clientWidth;
+                const text = document.createRange(); text.selectNodeContents(document.querySelector('#gate-brand'));
+                const glyphs = text.getBoundingClientRect();
+                return {nameOffCentre: Math.round(Math.abs((glyphs.left + glyphs.right) / 2 - page / 2)), badgeRightOfName: badge.left >= glyphs.right, topGap: Math.round(badge.top - brand.top), badgeHeight: Math.round(badge.height), brandHeight: Math.round(brand.height)};
+            })()`);
+            expect(layout.nameOffCentre).toBeLessThanOrEqual(8);        // (the page's scroll bar, if any, shifts the middle a little)
+            expect(layout.badgeRightOfName).toBe(true);
+            expect(layout.topGap).toBeGreaterThanOrEqual(0);
+            expect(layout.topGap).toBeLessThanOrEqual(10);
+            expect(layout.badgeHeight).toBeLessThan(layout.brandHeight / 1.5);
             expect(await evaluate(`document.querySelector('#gate-token').placeholder`)).toBe('Invitation code');
             expect(await text('#gate-title')).toBe('Entry by invitation only');
             expect(await visible('#gate-code-form')).toBe(true);
