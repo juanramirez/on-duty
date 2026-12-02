@@ -400,6 +400,8 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`document.querySelector('#brand-logo').getBoundingClientRect().width`)).toBe(56);
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.text()).then(file => file.includes('d="' + document.querySelector('#brand-logo .logo-trace').getAttribute('d') + '"'))`)).toBe(true);
             expect(await evaluate(`getComputedStyle(document.querySelector('#logo-defs .logo-sweep')).animationName`)).toBe('logo-sweep');
+            // The name next to it is in proportion to the logo (24 px, it was 14)
+            expect(await evaluate(`getComputedStyle(document.querySelector('#brand-name')).fontSize`)).toBe('24px');
 
             expect(await evaluate(`document.querySelector('#user-toggle').tagName`)).toBe('BUTTON');
             expect(await evaluate(`document.querySelector('#user-toggle').textContent.replace(/\\s+/g, ' ').trim()`)).toBe('AP Ana Pérez');
