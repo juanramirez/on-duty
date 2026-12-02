@@ -196,7 +196,10 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`new Promise(resolve => { const image = new Image(); image.onload = () => resolve(image.naturalWidth); image.onerror = () => resolve(0); image.src = '/vendor/hospital.jpg'; })`)).toBeGreaterThan(1000);
             // Texts over the photo: dark, with a light halo
             expect(await evaluate(`getComputedStyle(document.querySelector('#gate-brand')).color`)).toBe('rgb(31, 41, 51)');
-            expect(await evaluate(`getComputedStyle(document.querySelector('#gate-tagline')).color`)).toBe('rgb(51, 65, 85)');
+            // The tagline is the smallest text over the photo: bold, near black and with a thick halo
+            expect(await evaluate(`getComputedStyle(document.querySelector('#gate-tagline')).color`)).toBe('rgb(15, 23, 42)');
+            expect(await evaluate(`getComputedStyle(document.querySelector('#gate-tagline')).fontWeight`)).toBe('600');
+            expect(await evaluate(`getComputedStyle(document.querySelector('#gate-tagline')).textShadow.split(/, (?=rgba?\\()/).length`)).toBeGreaterThanOrEqual(4);
             expect(await evaluate(`getComputedStyle(document.querySelector('#gate-brand')).textShadow`)).not.toBe('none');
 
             // A normal window (the browser of the tests is small)

@@ -18,6 +18,8 @@
         /* The landing shows only the photo and the card: no header over it */
         body.gate-open header, body.gate-open footer { display: none; }
         .halo { text-shadow: 0 0 14px rgba(255,255,255,.95), 0 0 4px rgba(255,255,255,.9); }
+        /* The tagline is small text over the photo: a thicker light halo, so it reads wherever the photo is dark or busy */
+        .halo-strong { text-shadow: 0 0 2px #fff, 0 0 5px #fff, 0 0 10px #fff, 0 0 18px rgba(255,255,255,.95), 0 0 30px rgba(255,255,255,.85); }
         .ecg { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ecg 1.8s ease-out .3s forwards; }
         @keyframes ecg { to { stroke-dashoffset: 0; } }
         @media (prefers-reduced-motion: reduce) { .ecg { animation: none; stroke-dashoffset: 0; } }
@@ -197,7 +199,7 @@
                 <h1 id="gate-brand" class="halo text-5xl font-bold tracking-tight text-ink">Pulso</h1>
                 <span id="gate-badge" class="hidden rounded-full bg-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-white"></span>
             </div>
-            <p id="gate-tagline" class="halo mt-3 text-base text-slate-700"></p>
+            <p id="gate-tagline" class="halo-strong mt-3 text-balance text-lg font-semibold text-slate-900"></p>
             <svg viewBox="0 0 160 24" class="mt-3 h-6 w-40 text-accent" aria-hidden="true">
                 <path class="ecg" pathLength="1" d="M0 12 H48 L56 4 L66 21 L76 2 L84 12 H160" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
