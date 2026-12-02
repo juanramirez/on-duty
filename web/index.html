@@ -815,15 +815,14 @@
         if (linkLang) { try { sessionStorage.setItem('langVisit', linkLang); } catch { /* it still applies to this page load */ } }
         const visitLang = linkLang || (() => { try { return asLanguage(sessionStorage.getItem('langVisit')); } catch { return null; } })();
         const locale = visitLang || localStorage.getItem('lang') || navigator.language;
-        // The link asked for a language other than the one the person had (the account's, or else the one they chose, or else the browser's):
-        // ask whether to keep it in the account. Only signed in, and not again in this visit after a "not now".
+        // The link asked for a language the account does not keep (even if it is the browser's own): ask whether to keep it there.
+        // Only signed in, and not again in this visit after a "not now".
         const maybeAskLanguage = () => {
             el.langPrompt.classList.add('hidden');
             if (!visitLang || !currentUser) return;
-            const had = accountLang || asLanguage(localStorage.getItem('lang')) || asLanguage(navigator.language) || 'en';
             let dismissed = null;
             try { dismissed = sessionStorage.getItem('langPromptDismissed'); } catch { /* it will ask again */ }
-            if (visitLang === had || dismissed === visitLang) return;
+            if (visitLang === accountLang || dismissed === visitLang) return;
             el.langPrompt.classList.remove('hidden');
         };
 

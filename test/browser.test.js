@@ -320,7 +320,7 @@ describeIfBrowser('the webapp in a browser', () => {
         }, 120000);
 
         // A link that asks for a language other than the one the person had: offer to keep it in the account (signed in only)
-        it('asks whether to keep in the account the language that a link asked for, when it is not the one the person had', async () => {
+        it('asks whether to keep in the account the language that a link asked for, when the account does not keep it', async () => {
             await withRegistration();
             await members.redeem('ana', (await members.createInvitation('root', {label: 'Ana'})).token);
             await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
@@ -367,11 +367,11 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await shown()).toBe(true);
             expect(await evaluate(`localStorage.getItem('lang')`)).toBe('en');
 
-            // No question when the link asks for what the person already had: the browser's (English)...
+            // The question also comes when the link asks for the browser's own language, if the account does not keep it
             await arrive('?lang=en');
             await signIn();
-            expect(await shown()).toBe(false);
-            // ...or what the account already keeps, whatever the browser says
+            await waitUntil(`!document.querySelector('#lang-prompt').classList.contains('hidden')`, 'the question');
+            // No question when the account already keeps what the link asks for
             await arrive('?lang=es');
             await evaluate(`accountLang = 'es'`);
             await signIn();
