@@ -37,7 +37,7 @@ describe('the service behind registration', () => {
     beforeEach(() => start());
 
     it('says it needs a login (the webapp then shows the login and registration screen)', async () => {
-        expect(await json(await call(null, '/api/public-config'))).toEqual({loginRequired: true});
+        expect(await json(await call(null, '/api/public-config'))).toMatchObject({loginRequired: true, version: expect.any(String)});
     });
 
     it('keeps out whoever has logged in but is not a member, and says why', async () => {
@@ -143,7 +143,7 @@ describe('without registration (local development)', () => {
     beforeEach(() => start({withMembers: false}));
 
     it('has no login screen and everybody who logs in may use it', async () => {
-        expect(await json(await call(null, '/api/public-config'))).toEqual({loginRequired: false});
+        expect(await json(await call(null, '/api/public-config'))).toMatchObject({loginRequired: false});
         expect((await call('anyone', '/api/config')).status).toBe(200);
     });
 });

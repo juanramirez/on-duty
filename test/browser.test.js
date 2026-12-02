@@ -53,6 +53,7 @@ describeIfBrowser('the webapp in a browser', () => {
         server = createServer({store: createLocalStore({dir: pathToFileURL(`${configCopy}/`)}), ...options});
         await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
         base = `http://127.0.0.1:${server.address().port}`;
+        await send('Emulation.clearDeviceMetricsOverride');
         await send('Page.navigate', {url: base});
         await waitUntil(`document.readyState === 'complete'`, 'the page to load');
         // English, so the texts below do not depend on the language of the machine
@@ -166,45 +167,97 @@ describeIfBrowser('the webapp in a browser', () => {
         const visible = (id) => evaluate(`!document.querySelector('${id}').classList.contains('hidden')`);
         const signInAs = (uid) => evaluate(`currentUser = {getIdToken: async () => 'token-${uid}', email: '${uid}@example.com'}`);
 
-        it('shows only the login screen to someone who is not signed in', async () => {
+        const text = (id) => evaluate(`document.querySelector('${id}').textContent`);
+
+        it('shows only the landing to someone who is not signed in: the photo, the mark, the name and a card', async () => {
             await withRegistration();
-            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
 
             expect(await visible('#app-content')).toBe(false);
-            // The logo: the page's icon and the mark next to the name
+            expect(await evaluate(`getComputedStyle(document.querySelector('header')).display`)).toBe('none');
+            expect(await text('#gate-brand')).toBe('Pulso');
+            expect(await text('#gate-badge')).toBe('beta');
+            expect(await text('#gate-tagline')).toBe('Automatic hospital on-call schedule generator');
+            expect(await visible('#gate-badge')).toBe(true);
+            expect(await evaluate(`document.querySelector('#gate-token').placeholder`)).toBe('Invitation code');
+            expect(await text('#gate-title')).toBe('Entry by invitation only');
+            expect(await visible('#gate-code-form')).toBe(true);
+            expect(await visible('#gate-signin')).toBe(false);
+
+            // The logo: the mark of the landing and the icon of the page
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.headers.get('content-type'))`)).toBe('image/svg+xml');
             expect(await evaluate(`document.querySelector('link[rel=icon]').getAttribute('href')`)).toBe('/vendor/logo.svg');
-            expect(await evaluate(`document.querySelector('header img').complete && document.querySelector('header img').naturalWidth`)).toBeGreaterThan(0);
-            // The landing has a blurred photo of a hospital behind it, which is really served
+            expect(await evaluate(`document.querySelector('#gate img').complete && document.querySelector('#gate img').naturalWidth`)).toBeGreaterThan(0);
+            // A blurred photo of a hospital behind it, which is really served
             expect(await visible('#gate-backdrop')).toBe(true);
             expect(await evaluate(`getComputedStyle(document.querySelector('#gate-backdrop > div')).filter`)).toMatch(/blur\(6px\)/);
             expect(await evaluate(`fetch('/vendor/hospital.jpg').then(response => response.headers.get('content-type'))`)).toBe('image/jpeg');
             expect(await evaluate(`new Promise(resolve => { const image = new Image(); image.onload = () => resolve(image.naturalWidth); image.onerror = () => resolve(0); image.src = '/vendor/hospital.jpg'; })`)).toBeGreaterThan(1000);
-            // Texts over the photo keep their contrast: darker than the usual grey subtitle and green label
-            expect(await evaluate(`getComputedStyle(document.querySelector('#page-subtitle')).color`)).toBe('rgb(30, 41, 59)');
-            expect(await evaluate(`getComputedStyle(document.querySelector('header p.text-accent')).color`)).toBe('rgb(127, 29, 29)');
+            // Texts over the photo: dark, with a light halo
+            expect(await evaluate(`getComputedStyle(document.querySelector('#gate-brand')).color`)).toBe('rgb(31, 41, 51)');
+            expect(await evaluate(`getComputedStyle(document.querySelector('#gate-tagline')).color`)).toBe('rgb(51, 65, 85)');
+            expect(await evaluate(`getComputedStyle(document.querySelector('#gate-brand')).textShadow`)).not.toBe('none');
+
+            // A normal window (the browser of the tests is small)
+            await send('Emulation.setDeviceMetricsOverride', {width: 1100, height: 900, deviceScaleFactor: 1, mobile: false});
+            // The pulse line draws itself under the tagline, and the landing fits the window (no scrolling)
+            await waitUntil(`parseFloat(getComputedStyle(document.querySelector('#gate .ecg')).strokeDashoffset) === 0`, 'the pulse line to be drawn');
+            expect(await evaluate(`document.documentElement.scrollHeight <= document.documentElement.clientHeight`)).toBe(true);
+
+            // "I already have an account": the ways to sign in, and back
+            await evaluate(`[...document.querySelectorAll('#gate-links button')].find(button => button.textContent === 'I already have an account').click()`);
+            expect(await visible('#gate-signin')).toBe(true);
             expect(await visible('#gate-google')).toBe(true);
-            expect(await visible('#gate-token-box')).toBe(false);
-            await evaluate(`document.querySelector('#gate-tab-register').click()`);
-            expect(await visible('#gate-token-box')).toBe(true);
+            expect(await visible('#gate-code-form')).toBe(false);
+            expect(await text('#gate-title')).toBe('Sign in with the account you registered with:');
+            await evaluate(`[...document.querySelectorAll('#gate-links button')].find(button => button.textContent === 'I have an invitation').click()`);
+            expect(await visible('#gate-code-form')).toBe(true);
+
+            // A request for an invitation is an email to the owner
+            expect(await evaluate(`document.querySelector('#gate-links a').getAttribute('href')`)).toMatch(/^mailto:.+subject=Pulso/);
         }, 120000);
 
-        it('opens the registration with the token of the link, says it is valid, and registers once signed in', async () => {
+        it('a code that is not good stays on the code, and says why', async () => {
+            await withRegistration();
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
+            await evaluate(`document.querySelector('#gate-token').value = 'inv_made-up'; document.querySelector('#gate-continue').click()`);
+            await waitUntil(`!document.querySelector('#gate-error').classList.contains('hidden')`, 'the error');
+
+            expect(await text('#gate-error')).toBe('This invitation is not valid.');
+            expect(await visible('#gate-code-form')).toBe(true);
+            expect(await visible('#gate-signin')).toBe(false);
+        }, 120000);
+
+        it('a good code moves on to creating the account, and the code is kept for after the login', async () => {
+            await withRegistration();
+            const {token} = await members.createInvitation('root', {label: 'Ana'});
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
+            await evaluate(`document.querySelector('#gate-token').value = ${JSON.stringify(token)}`);
+            await evaluate(`document.querySelector('#gate-continue').click()`);
+            await waitUntil(`!document.querySelector('#gate-signin').classList.contains('hidden')`, 'the sign-in step');
+
+            expect(await text('#gate-title')).toBe('Invitation accepted. Create your account with:');
+            expect(await evaluate(`localStorage.getItem('onDutyInvite')`)).toBe(token);
+            await evaluate(`[...document.querySelectorAll('#gate-links button')].find(button => button.textContent === 'Use another code').click()`);
+            expect(await visible('#gate-code-form')).toBe(true);
+            expect(await evaluate(`localStorage.getItem('onDutyInvite')`)).toBeNull();
+        }, 120000);
+
+        it('opens at the account step with the code of the link, and registers once signed in', async () => {
             await withRegistration();
             const {token} = await members.createInvitation('root', {label: 'Ana'});
             await send('Page.navigate', {url: `${base}/?invite=${token}`});
-            await waitUntil(`document.readyState === 'complete' && document.querySelector('#gate-token')?.value`, 'the token to be filled in');
+            await waitUntil(`document.readyState === 'complete' && document.querySelector('#gate-signin') && !document.querySelector('#gate-signin').classList.contains('hidden')`, 'the account step');
 
             expect(await evaluate(`location.search`)).toBe('');
-            expect(await evaluate(`document.querySelector('#gate-token').value`)).toBe(token);
-            expect(await visible('#gate-token-box')).toBe(true);
-            await waitUntil(`/^Valid invitation, expires/.test(document.querySelector('#gate-token-status').textContent)`, 'the token to be checked');
+            expect(await text('#gate-title')).toBe('Invitation accepted. Create your account with:');
 
             await signInAs('ana');
-            await evaluate(`showGate({mode: 'register'})`);
-            expect(await visible('#gate-register-box')).toBe(true);
-            await evaluate(`document.querySelector('#gate-register').click()`);
-            await waitUntil(`document.querySelector('#gate').classList.contains('hidden')`, 'the gate to close');
+            await evaluate(`showGate()`);
+            expect(await text('#gate-continue')).toBe('Register');
+            expect(await evaluate(`document.querySelector('#gate-token').value`)).toBe(token);
+            await evaluate(`document.querySelector('#gate-continue').click()`);
+            await waitUntil(`document.querySelector('#gate').classList.contains('hidden')`, 'the landing to close');
 
             expect(await visible('#app-content')).toBe(true);
             expect(await visible('#gate-backdrop')).toBe(false);
@@ -212,14 +265,14 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`localStorage.getItem('onDutyInvite')`)).toBeNull();
         }, 120000);
 
-        it('says why when the token does not work, and keeps the person out', async () => {
+        it('says why when the code does not work for someone who is signed in, and keeps them out', async () => {
             await withRegistration();
-            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
             await signInAs('bob');
-            await evaluate(`showGate({mode: 'register'}); document.querySelector('#gate-token').value = 'inv_made-up'; document.querySelector('#gate-register').click()`);
+            await evaluate(`showGate(); document.querySelector('#gate-token').value = 'inv_made-up'; document.querySelector('#gate-continue').click()`);
             await waitUntil(`!document.querySelector('#gate-error').classList.contains('hidden')`, 'the error');
 
-            expect(await evaluate(`document.querySelector('#gate-error').textContent`)).toBe('That invitation is not valid.');
+            expect(await text('#gate-error')).toBe('That invitation is not valid.');
             expect(await visible('#app-content')).toBe(false);
             expect(await members.isMember('bob')).toBe(false);
         }, 120000);
