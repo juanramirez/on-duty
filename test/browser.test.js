@@ -355,7 +355,7 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await shown()).toBe(true);
             await evaluate(`document.querySelector('#lang-prompt-yes').click()`);
             await waitUntil(`document.querySelector('#lang-prompt').classList.contains('hidden')`, 'the question to go');
-            expect(await evaluate(`[window.savedPrefs.lang, localStorage.getItem('lang'), sessionStorage.getItem('langVisit'), accountLang]`)).toEqual(['es', 'es', null, 'es']);
+            expect(await evaluate(`[window.savedPrefs, localStorage.getItem('lang'), sessionStorage.getItem('langVisit'), accountLang]`)).toEqual([{lang: 'es'}, 'es', null, 'es']);
 
             // If the account cannot be changed, it says so, the choice is not left half done and the question stays
             await arrive('?lang=es');

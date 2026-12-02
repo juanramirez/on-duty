@@ -835,8 +835,8 @@
             const before = localStorage.getItem('lang');
             el.langPromptYes.disabled = true;
             try {
-                localStorage.setItem('lang', visitLang);              // prefsToSave() keeps what is chosen
-                await cloudPrefs.save(prefsToSave());
+                localStorage.setItem('lang', visitLang);
+                await cloudPrefs.save({lang: visitLang});             // only the language: the rest of what the account keeps is left as it is
                 accountLang = visitLang;
                 try { sessionStorage.removeItem('langVisit'); } catch { /* nothing to remove */ }
                 el.langPrompt.classList.add('hidden');
