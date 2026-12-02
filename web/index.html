@@ -66,11 +66,67 @@
                             <p id="email-status" class="mt-2 text-xs text-slate-600" role="status"></p>
                         </form>
                     </div>
-                    <div id="user-menu" class="hidden flex items-center gap-2">
-                        <img id="user-avatar" class="h-8 w-8 shrink-0 rounded-full object-cover" src="" alt="">
-                        <span id="user-initials" class="hidden h-8 w-8 shrink-0 rounded-full bg-accent flex items-center justify-center text-xs font-semibold text-white"></span>
-                        <span id="user-name" class="hidden max-w-[10rem] truncate text-sm font-medium text-ink sm:block"></span>
+                    <div id="user-menu" class="hidden relative flex items-center gap-2">
                         <span id="credits-balance" class="hidden rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold text-accent"></span>
+                        <button id="user-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-panel" class="flex h-9 items-center gap-2 rounded-md border border-line bg-white py-0 pl-1 pr-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">
+                            <img id="user-avatar" class="h-7 w-7 shrink-0 rounded-full object-cover" src="" alt="">
+                            <span id="user-initials" class="hidden h-7 w-7 shrink-0 rounded-full bg-accent flex items-center justify-center text-xs font-semibold text-white"></span>
+                            <span id="user-name" class="hidden max-w-[10rem] truncate sm:block"></span>
+                            <svg id="user-chevron" class="h-4 w-4 shrink-0 text-slate-400 transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
+                        <div id="user-panel" class="hidden absolute right-0 top-full z-20 mt-1 w-80 rounded-md border border-line bg-white p-3 shadow-lg">
+                                <div id="signout-container" class="hidden grid grid-cols-[minmax(0,1fr)] gap-2">
+                                    <details id="invites-panel" class="hidden rounded-md border border-line bg-white px-3 py-2 text-sm">
+                                        <summary id="label-invites" class="cursor-pointer font-semibold text-slate-700"></summary>
+                                        <p id="invites-help" class="mt-2 text-xs text-slate-500"></p>
+                                        <p id="invites-quota" class="mt-1 text-xs font-semibold text-slate-600"></p>
+                                        <ul id="invites-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
+                                        <form id="invites-form" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
+                                            <label id="label-invites-name" for="invites-name" class="text-xs text-slate-600"></label>
+                                            <input id="invites-name" type="text" maxlength="60" required class="h-9 min-w-0 rounded-md border border-line bg-white px-2 text-sm outline-none focus:ring-4 focus:ring-accent/20">
+                                            <label id="invites-grants-wrap" class="hidden flex items-center gap-2 text-xs text-slate-600">
+                                                <span id="label-invites-grants"></span>
+                                                <input id="invites-grants" type="number" min="0" max="1000" step="1" value="0" class="h-8 w-20 rounded-md border border-line px-2 text-sm">
+                                            </label>
+                                            <p id="invites-after" class="text-xs font-semibold text-slate-600" role="status"></p>
+                                            <button id="invites-create" type="submit" class="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"></button>
+                                        </form>
+                                        <div id="invites-new" class="hidden mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+                                            <p id="invites-new-note"></p>
+                                            <code id="invites-new-value" class="mt-1 block select-all break-all font-mono text-[11px]"></code>
+                                            <button id="invites-copy" type="button" class="mt-2 rounded border border-amber-400 px-2 py-1 font-semibold hover:bg-amber-100"></button>
+                                        </div>
+                                        <div id="invites-admin" class="hidden mt-3 border-t border-line pt-2">
+                                            <p id="label-members" class="text-xs font-semibold text-slate-700"></p>
+                                            <ul id="members-list" class="mt-1 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
+                                        </div>
+                                    </details>
+                                    <details id="keys-panel" class="rounded-md border border-line bg-white px-3 py-2 text-sm">
+                                        <summary id="label-keys" class="cursor-pointer font-semibold text-slate-700">API keys</summary>
+                                        <p id="keys-help" class="mt-2 text-xs text-slate-500"></p>
+                                        <ul id="keys-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
+                                        <form id="keys-form" class="mt-2 flex gap-2">
+                                            <input id="keys-name" type="text" maxlength="60" required class="h-9 min-w-0 flex-1 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-accent/30 transition focus:ring-4">
+                                            <button id="keys-create" type="submit" class="rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">Create</button>
+                                        </form>
+                                        <div id="keys-new" class="hidden mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+                                            <p id="keys-new-note"></p>
+                                            <code id="keys-new-value" class="mt-1 block select-all break-all font-mono text-[11px]"></code>
+                                        </div>
+                                    </details>
+                                    <button id="export-data-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">
+                                        <span id="label-export-data">Download my data</span>
+                                    </button>
+                                    <button id="delete-account-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-4 focus:ring-red-500/20">
+                                        <span id="label-delete-account">Delete my account and data</span>
+                                    </button>
+                                    <button id="signout-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-4 focus:ring-red-500/20">
+                                        <span id="label-signout">Sign out</span>
+                                    </button>
+                                </div>
+                        </div>
                     </div>
                     <div class="relative">
                         <button
@@ -107,55 +163,6 @@
                                         <option value="sun">Sunday</option>
                                     </select>
                                 </label>
-                            </div>
-                            <div id="signout-container" class="hidden mt-3 grid grid-cols-[minmax(0,1fr)] gap-2 border-t border-line pt-3">
-                                <details id="invites-panel" class="hidden rounded-md border border-line bg-white px-3 py-2 text-sm">
-                                    <summary id="label-invites" class="cursor-pointer font-semibold text-slate-700"></summary>
-                                    <p id="invites-help" class="mt-2 text-xs text-slate-500"></p>
-                                    <p id="invites-quota" class="mt-1 text-xs font-semibold text-slate-600"></p>
-                                    <ul id="invites-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
-                                    <form id="invites-form" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
-                                        <label id="label-invites-name" for="invites-name" class="text-xs text-slate-600"></label>
-                                        <input id="invites-name" type="text" maxlength="60" required class="h-9 min-w-0 rounded-md border border-line bg-white px-2 text-sm outline-none focus:ring-4 focus:ring-accent/20">
-                                        <label id="invites-grants-wrap" class="hidden flex items-center gap-2 text-xs text-slate-600">
-                                            <span id="label-invites-grants"></span>
-                                            <input id="invites-grants" type="number" min="0" max="1000" step="1" value="0" class="h-8 w-20 rounded-md border border-line px-2 text-sm">
-                                        </label>
-                                        <p id="invites-after" class="text-xs font-semibold text-slate-600" role="status"></p>
-                                        <button id="invites-create" type="submit" class="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"></button>
-                                    </form>
-                                    <div id="invites-new" class="hidden mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
-                                        <p id="invites-new-note"></p>
-                                        <code id="invites-new-value" class="mt-1 block select-all break-all font-mono text-[11px]"></code>
-                                        <button id="invites-copy" type="button" class="mt-2 rounded border border-amber-400 px-2 py-1 font-semibold hover:bg-amber-100"></button>
-                                    </div>
-                                    <div id="invites-admin" class="hidden mt-3 border-t border-line pt-2">
-                                        <p id="label-members" class="text-xs font-semibold text-slate-700"></p>
-                                        <ul id="members-list" class="mt-1 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
-                                    </div>
-                                </details>
-                                <details id="keys-panel" class="rounded-md border border-line bg-white px-3 py-2 text-sm">
-                                    <summary id="label-keys" class="cursor-pointer font-semibold text-slate-700">API keys</summary>
-                                    <p id="keys-help" class="mt-2 text-xs text-slate-500"></p>
-                                    <ul id="keys-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
-                                    <form id="keys-form" class="mt-2 flex gap-2">
-                                        <input id="keys-name" type="text" maxlength="60" required class="h-9 min-w-0 flex-1 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-accent/30 transition focus:ring-4">
-                                        <button id="keys-create" type="submit" class="rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">Create</button>
-                                    </form>
-                                    <div id="keys-new" class="hidden mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
-                                        <p id="keys-new-note"></p>
-                                        <code id="keys-new-value" class="mt-1 block select-all break-all font-mono text-[11px]"></code>
-                                    </div>
-                                </details>
-                                <button id="export-data-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">
-                                    <span id="label-export-data">Download my data</span>
-                                </button>
-                                <button id="delete-account-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-4 focus:ring-red-500/20">
-                                    <span id="label-delete-account">Delete my account and data</span>
-                                </button>
-                                <button id="signout-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-4 focus:ring-red-500/20">
-                                    <span id="label-signout">Sign out</span>
-                                </button>
                             </div>
                         </div>
                     </div>
@@ -556,6 +563,9 @@
             labelWeekStart: document.querySelector('#label-week-start'),
             apiToggle: document.querySelector('#api-toggle'),
             apiPanel: document.querySelector('#api-panel'),
+            userToggle: document.querySelector('#user-toggle'),
+            userPanel: document.querySelector('#user-panel'),
+            userChevron: document.querySelector('#user-chevron'),
             appVersion: document.querySelector('#app-version'),
             pricingTierBadge: document.querySelector('#pricing-tier-badge'),
             versionBadge: document.querySelector('#version-badge'),
@@ -2151,14 +2161,33 @@
             }
         });
 
+        // The two menus: the gear (settings of the app) and the person's button (their account). One open at a time; a click outside
+        // or Escape closes them.
+        const setUserMenu = (open) => {
+            el.userPanel.classList.toggle('hidden', !open);
+            el.userToggle.setAttribute('aria-expanded', String(open));
+            el.userChevron.classList.toggle('rotate-180', open);
+        };
         el.apiToggle.addEventListener('click', (e) => {
             e.stopPropagation();
+            setUserMenu(false);
             el.apiPanel.classList.toggle('hidden');
+        });
+        el.userToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            el.apiPanel.classList.add('hidden');
+            setUserMenu(el.userPanel.classList.contains('hidden'));
         });
         document.addEventListener('click', (e) => {
             if (!el.apiPanel.classList.contains('hidden') && !el.apiPanel.contains(e.target)) {
                 el.apiPanel.classList.add('hidden');
             }
+            if (!el.userPanel.classList.contains('hidden') && !el.userPanel.contains(e.target)) setUserMenu(false);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            el.apiPanel.classList.add('hidden');
+            setUserMenu(false);
         });
 
         // ─── What a calculation costs ─────────────────────────────────────────────
