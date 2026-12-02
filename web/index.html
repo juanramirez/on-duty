@@ -20,9 +20,12 @@
         .halo { text-shadow: 0 0 14px rgba(255,255,255,.95), 0 0 4px rgba(255,255,255,.9); }
         /* The tagline is small text over the photo: a thicker light halo, so it reads wherever the photo is dark or busy */
         .halo-strong { text-shadow: 0 0 2px #fff, 0 0 5px #fff, 0 0 10px #fff, 0 0 18px rgba(255,255,255,.95), 0 0 30px rgba(255,255,255,.85); }
-        .ecg { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ecg 1.8s ease-out .3s forwards; }
-        @keyframes ecg { to { stroke-dashoffset: 0; } }
-        @media (prefers-reduced-motion: reduce) { .ecg { animation: none; stroke-dashoffset: 0; } }
+        /* The pulse line sweeps like a monitor: a cursor crosses it from left to right, the trace is bright behind the cursor and fades
+           with time, there is a small gap just ahead of it, and when the cursor leaves on the right the next one enters on the left. The
+           mask is two copies of the same gradient side by side, shifted by exactly one width: the loop has no seam. */
+        .ecg-sweep { animation: ecg-sweep 3.4s linear infinite; }
+        @keyframes ecg-sweep { from { transform: translateX(0); } to { transform: translateX(240px); } }
+        @media (prefers-reduced-motion: reduce) { .ecg-sweep { animation: none; } .ecg-trace { mask: none; } }
         @media (min-width: 1024px) {
             .sidebar-collapsed #layout-grid { grid-template-columns: 2.25rem minmax(0, 1fr); }
             .sidebar-collapsed #layout-grid > aside { padding: 0; }
@@ -207,8 +210,20 @@
                 <span id="gate-badge" class="hidden rounded-full bg-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-white"></span>
             </div>
             <p id="gate-tagline" class="halo-strong mt-3 text-balance text-lg font-semibold text-slate-900"></p>
-            <svg viewBox="0 0 160 24" class="mt-3 h-6 w-40 text-accent" aria-hidden="true">
-                <path class="ecg" pathLength="1" d="M0 12 H48 L56 4 L66 21 L76 2 L84 12 H160" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg id="gate-ecg" viewBox="0 0 240 28" class="mt-3 h-7 w-60 text-accent" aria-hidden="true">
+                <defs>
+                    <linearGradient id="ecg-trail" x1="0" x2="1" y1="0" y2="0">
+                        <stop offset="0" stop-color="#1a1a1a"/><stop offset=".9" stop-color="#ffffff"/><stop offset=".9" stop-color="#000000"/><stop offset="1" stop-color="#000000"/>
+                    </linearGradient>
+                    <mask id="ecg-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="28">
+                        <g class="ecg-sweep">
+                            <rect x="-240" y="0" width="240" height="28" fill="url(#ecg-trail)"/>
+                            <rect x="0" y="0" width="240" height="28" fill="url(#ecg-trail)"/>
+                        </g>
+                    </mask>
+                </defs>
+                <path d="M0 14 H40 L46 8 L53 22 L61 2 L68 14 H130 L136 8 L143 22 L151 2 L158 14 H240" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".12"/>
+                <path class="ecg-trace" mask="url(#ecg-mask)" d="M0 14 H40 L46 8 L53 22 L61 2 L68 14 H130 L136 8 L143 22 L151 2 L158 14 H240" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <div class="mt-8 w-full rounded-xl border border-line bg-white p-6 shadow-lg">
                 <p id="gate-title" class="text-center text-sm text-slate-600"></p>

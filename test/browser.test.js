@@ -204,8 +204,18 @@ describeIfBrowser('the webapp in a browser', () => {
 
             // A normal window (the browser of the tests is small)
             await send('Emulation.setDeviceMetricsOverride', {width: 1100, height: 900, deviceScaleFactor: 1, mobile: false});
-            // The pulse line draws itself under the tagline, and the landing fits the window (no scrolling)
-            await waitUntil(`parseFloat(getComputedStyle(document.querySelector('#gate .ecg')).strokeDashoffset) === 0`, 'the pulse line to be drawn');
+            // The pulse line sweeps for ever, like a monitor: the mask that hides and shows the trace never stops moving, and it is a
+            // loop without a seam (two copies of the gradient, shifted by exactly one width)
+            const sweep = `getComputedStyle(document.querySelector('#gate .ecg-sweep'))`;
+            expect(await evaluate(`${sweep}.animationName`)).toBe('ecg-sweep');
+            expect(await evaluate(`${sweep}.animationIterationCount`)).toBe('infinite');
+            expect(await evaluate(`${sweep}.animationTimingFunction`)).toBe('linear');
+            const first = await evaluate(`${sweep}.transform`);
+            await waitUntil(`${sweep}.transform !== ${JSON.stringify(first)}`, 'the pulse line to move');
+            expect(await evaluate(`[...document.querySelectorAll('#gate .ecg-sweep rect')].map(rect => rect.getAttribute('x') + ':' + rect.getAttribute('width')).join(' ')`)).toBe('-240:240 0:240');
+            expect(await evaluate(`document.querySelector('#gate-ecg').viewBox.baseVal.width`)).toBe(240);
+            // Where the trace starts and ends the baseline, so that the loop shows no jump
+            expect(await evaluate(`(() => { const d = document.querySelector('#gate .ecg-trace').getAttribute('d'); return [d.startsWith('M0 14'), d.endsWith('H240')]; })()`)).toEqual([true, true]);
             expect(await evaluate(`document.documentElement.scrollHeight <= document.documentElement.clientHeight`)).toBe(true);
 
             // "I already have an account": the ways to sign in, and back
