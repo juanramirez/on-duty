@@ -265,16 +265,16 @@ describeIfBrowser('the webapp in a browser', () => {
                 expect(await visit('/', 'fr-FR,fr')).toMatchObject({title: 'Entry by invitation only', html: 'en', saved: null});
                 expect(await visit('/', 'en-US')).toMatchObject({title: 'Entry by invitation only', html: 'en'});
                 // a Spanish browser gets Spanish
-                expect(await visit('/', 'es-ES,es')).toMatchObject({title: 'Acceso solo por invitación', html: 'es'});
+                expect(await visit('/', 'es-ES,es')).toMatchObject({title: 'Acceso exclusivo por invitación', html: 'es'});
                 // lang=es in the address gives Spanish to an English browser; it is kept and taken off the address
-                expect(await visit('/?lang=es', 'en-US')).toEqual({title: 'Acceso solo por invitación', html: 'es', search: '', saved: 'es'});
+                expect(await visit('/?lang=es', 'en-US')).toEqual({title: 'Acceso exclusivo por invitación', html: 'es', search: '', saved: 'es'});
                 // ...and stays on the next visit without it
-                expect(await visit('/', 'en-US', {keepChoice: true})).toMatchObject({title: 'Acceso solo por invitación', html: 'es'});
+                expect(await visit('/', 'en-US', {keepChoice: true})).toMatchObject({title: 'Acceso exclusivo por invitación', html: 'es'});
                 // lang=en gives English to a Spanish browser, and beats what was chosen before
                 expect(await visit('/?lang=en', 'es-ES', {keepChoice: true})).toEqual({title: 'Entry by invitation only', html: 'en', search: '', saved: 'en'});
                 // a language we do not have is ignored, and the address keeps its other parameters
                 expect(await visit('/?lang=fr', 'en-US')).toMatchObject({title: 'Entry by invitation only', saved: null, search: ''});
-                expect(await visit('/?lang=es&x=1', 'en-US')).toMatchObject({title: 'Acceso solo por invitación', search: '?x=1'});
+                expect(await visit('/?lang=es&x=1', 'en-US')).toMatchObject({title: 'Acceso exclusivo por invitación', search: '?x=1'});
                 // together with an invitation: both are taken off the address and the code is kept
                 const {token} = await members.createInvitation('root', {label: 'Ana'});
                 expect(await visit(`/?lang=es&invite=${token}`, 'en-US')).toMatchObject({title: 'Invitación aceptada. Crea tu cuenta con:', search: ''});
