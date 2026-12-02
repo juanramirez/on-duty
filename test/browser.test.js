@@ -203,7 +203,9 @@ describeIfBrowser('the webapp in a browser', () => {
             // The logo: the mark of the landing and the icon of the page
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.headers.get('content-type'))`)).toBe('image/svg+xml');
             expect(await evaluate(`document.querySelector('link[rel=icon]').getAttribute('href')`)).toBe('/vendor/logo.svg');
-            expect(await evaluate(`document.querySelector('#gate img').complete && document.querySelector('#gate img').naturalWidth`)).toBeGreaterThan(0);
+            expect(await evaluate(`document.querySelector('#gate-logo').getBoundingClientRect().width`)).toBe(96);
+            // The inline logo of the landing draws the same as the file of the icon and the header (it is the same drawing, animated)
+            expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.text()).then(file => { const trace = document.querySelector('#gate-logo .logo-trace').getAttribute('d'); return file.includes('d="' + trace + '"') && file.includes('fill="#b91c1c"') && file.includes('viewBox="0 0 64 64"'); })`)).toBe(true);
             // A blurred photo of a hospital behind it, which is really served
             expect(await visible('#gate-backdrop')).toBe(true);
             expect(await evaluate(`getComputedStyle(document.querySelector('#gate-backdrop > div')).filter`)).toMatch(/blur\(6px\)/);
@@ -219,18 +221,18 @@ describeIfBrowser('the webapp in a browser', () => {
 
             // A normal window (the browser of the tests is small)
             await send('Emulation.setDeviceMetricsOverride', {width: 1100, height: 900, deviceScaleFactor: 1, mobile: false});
-            // The pulse line sweeps for ever, like a monitor: the mask that hides and shows the trace never stops moving, and it is a
-            // loop without a seam (two copies of the gradient, shifted by exactly one width)
-            const sweep = `getComputedStyle(document.querySelector('#gate .ecg-sweep'))`;
-            expect(await evaluate(`${sweep}.animationName`)).toBe('ecg-sweep');
+            // The pulse line of the logo sweeps for ever, like a monitor: the mask that hides and shows the trace never stops moving, and it
+            // is a loop without a seam (two copies of the gradient, shifted by exactly one width of the logo)
+            const sweep = `getComputedStyle(document.querySelector('#gate-logo .logo-sweep'))`;
+            expect(await evaluate(`${sweep}.animationName`)).toBe('logo-sweep');
             expect(await evaluate(`${sweep}.animationIterationCount`)).toBe('infinite');
             expect(await evaluate(`${sweep}.animationTimingFunction`)).toBe('linear');
             const first = await evaluate(`${sweep}.transform`);
             await waitUntil(`${sweep}.transform !== ${JSON.stringify(first)}`, 'the pulse line to move');
-            expect(await evaluate(`[...document.querySelectorAll('#gate .ecg-sweep rect')].map(rect => rect.getAttribute('x') + ':' + rect.getAttribute('width')).join(' ')`)).toBe('-240:240 0:240');
-            expect(await evaluate(`document.querySelector('#gate-ecg').viewBox.baseVal.width`)).toBe(240);
-            // Where the trace starts and ends the baseline, so that the loop shows no jump
-            expect(await evaluate(`(() => { const d = document.querySelector('#gate .ecg-trace').getAttribute('d'); return [d.startsWith('M0 14'), d.endsWith('H240')]; })()`)).toEqual([true, true]);
+            expect(await evaluate(`[...document.querySelectorAll('#gate-logo .logo-sweep rect')].map(rect => rect.getAttribute('x') + ':' + rect.getAttribute('width')).join(' ')`)).toBe('-64:64 0:64');
+            expect(await evaluate(`document.querySelector('#gate-logo').viewBox.baseVal.width`)).toBe(64);
+            // There is no separate pulse line any more
+            expect(await evaluate(`document.querySelector('#gate-ecg')`)).toBeNull();
             expect(await evaluate(`document.documentElement.scrollHeight <= document.documentElement.clientHeight`)).toBe(true);
 
             // "I already have an account": the ways to sign in, and back
