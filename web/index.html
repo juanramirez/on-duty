@@ -750,7 +750,17 @@
             }).join('');
         };
 
-        const locale = localStorage.getItem('lang') || navigator.language;
+        // The language, in this order: ?lang=es or ?lang=en in the address (kept as the person's choice, and taken off the address so that
+        // the language selector can change it later), what the person chose before, the browser's, and English
+        const asLanguage = (value) => /^(es|en)(-|_|$)/i.test(value || '') ? value.slice(0, 2).toLowerCase() : null;
+        const linkLang = asLanguage(new URLSearchParams(location.search).get('lang'));
+        if (new URLSearchParams(location.search).has('lang')) {
+            const rest = new URLSearchParams(location.search);
+            rest.delete('lang');
+            history.replaceState({}, '', location.pathname + (rest.toString() ? `?${rest}` : '') + location.hash);
+        }
+        if (linkLang) { try { localStorage.setItem('lang', linkLang); } catch { /* it still applies to this visit */ } }
+        const locale = linkLang || localStorage.getItem('lang') || navigator.language;
         const ui = {
             en: {
                 pageTitle: 'On-duty schedule generator',
@@ -1233,7 +1243,7 @@
         };
         const t = ui[locale.startsWith('es') ? 'es' : 'en'];
 
-        document.documentElement.lang = locale;
+        document.documentElement.lang = locale.startsWith('es') ? 'es' : 'en';
         el.pageTitle.textContent = t.pageTitle;
         el.pageSubtitle.innerHTML = t.pageSubtitleHtml;
         el.labelMonth.textContent = t.labelMonth;

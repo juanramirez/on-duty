@@ -77,6 +77,8 @@ Start the API and open `http://127.0.0.1:3000` in a browser:
 yarn api
 ```
 
+The interface is in English unless the browser is set to Spanish; `?lang=es` (or `?lang=en`) in the address chooses the language, and it is remembered (the language selector in the settings menu changes it later). It combines with `?invite=` on the same link.
+
 In the calendar, a duty that breaks a constraint is ringed: red if it breaks a hard constraint, yellow if it only breaks soft ones. Hovering it shows a tooltip (red or yellow to match) with each constraint and why. A duty on a day that another doctor asked for, and both duties of a back-to-back pair, count as breaking the soft criterion. The balance criteria (totals, weekends) are about the whole schedule, so they are not pointed at any duty. Each duty in the `schedule` of a result carries `violations: [{key, hard}]`.
 
 You can also open `web/index.html` directly. The frontend uses Tailwind through the browser CDN and calls `http://127.0.0.1:3000` by default when opened as a local file.

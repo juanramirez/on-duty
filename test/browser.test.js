@@ -244,6 +244,41 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`document.querySelector('#gate-links a').getAttribute('href')`)).toMatch(/^mailto:.+subject=Pulso/);
         }, 120000);
 
+        // The language: ?lang= in the address, then what the person chose, then the browser's, then English
+        it('speaks English unless the browser is in Spanish, the person chose Spanish or the address says lang=es', async () => {
+            await withRegistration();
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
+            const userAgent = await evaluate(`navigator.userAgent`);
+            const visit = async (path, acceptLanguage, {keepChoice = false} = {}) => {
+                await send('Emulation.setUserAgentOverride', {userAgent, acceptLanguage});
+                if (!keepChoice) await evaluate(`localStorage.removeItem('lang')`);
+                await send('Page.navigate', {url: `${base}${path}`});
+                await waitUntil(`document.readyState === 'complete' && document.body.dataset.authReady === 'true' && document.querySelector('#gate-title').textContent`, 'the landing');
+                return {title: await text('#gate-title'), html: await evaluate(`document.documentElement.lang`), search: await evaluate(`location.search`), saved: await evaluate(`localStorage.getItem('lang')`)};
+            };
+            try {
+                // by default English, whatever else the browser speaks
+                expect(await visit('/', 'fr-FR,fr')).toMatchObject({title: 'Entry by invitation only', html: 'en', saved: null});
+                expect(await visit('/', 'en-US')).toMatchObject({title: 'Entry by invitation only', html: 'en'});
+                // a Spanish browser gets Spanish
+                expect(await visit('/', 'es-ES,es')).toMatchObject({title: 'Acceso solo por invitación', html: 'es'});
+                // lang=es in the address gives Spanish to an English browser; it is kept and taken off the address
+                expect(await visit('/?lang=es', 'en-US')).toEqual({title: 'Acceso solo por invitación', html: 'es', search: '', saved: 'es'});
+                // ...and stays on the next visit without it
+                expect(await visit('/', 'en-US', {keepChoice: true})).toMatchObject({title: 'Acceso solo por invitación', html: 'es'});
+                // lang=en gives English to a Spanish browser, and beats what was chosen before
+                expect(await visit('/?lang=en', 'es-ES', {keepChoice: true})).toEqual({title: 'Entry by invitation only', html: 'en', search: '', saved: 'en'});
+                // a language we do not have is ignored, and the address keeps its other parameters
+                expect(await visit('/?lang=fr', 'en-US')).toMatchObject({title: 'Entry by invitation only', saved: null, search: ''});
+                expect(await visit('/?lang=es&x=1', 'en-US')).toMatchObject({title: 'Acceso solo por invitación', search: '?x=1'});
+                // together with an invitation: both are taken off the address and the code is kept
+                const {token} = await members.createInvitation('root', {label: 'Ana'});
+                expect(await visit(`/?lang=es&invite=${token}`, 'en-US')).toMatchObject({title: 'Invitación aceptada. Crea tu cuenta con:', search: ''});
+            } finally {
+                await send('Emulation.setUserAgentOverride', {userAgent, acceptLanguage: 'en-US'});
+            }
+        }, 120000);
+
         it('a code that is not good stays on the code, and says why', async () => {
             await withRegistration();
             await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
