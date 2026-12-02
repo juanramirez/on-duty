@@ -60,7 +60,7 @@ describe('the command line', () => {
     it('needs to be signed in', async () => {
         const result = await cli(['credits']);
         expect(result.code).toBe(1);
-        expect(result.err).toMatch(/pulso login/);
+        expect(result.err).toMatch(/pulse login/);
     });
 
     it('signs in with the key, checks it, and keeps it where only its owner can read it', async () => {
@@ -201,7 +201,7 @@ describe('the command line', () => {
     });
 
     it('answers to help and to an unknown command', async () => {
-        expect((await cli(['help'])).out).toMatch(/pulso login/);
+        expect((await cli(['help'])).out).toMatch(/pulse login/);
         expect((await cli([])).out).toMatch(/Usage:/);
         const unknown = await cli(['frobnicate']);
         expect(unknown.code).toBe(1);

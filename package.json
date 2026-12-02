@@ -5,6 +5,7 @@
   "type": "module",
   "main": "lib/index.js",
   "bin": {
+    "pulse": "lib/index.js",
     "pulso": "lib/index.js",
     "on-duty": "lib/index.js"
   },

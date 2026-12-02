@@ -187,7 +187,8 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await visible('#app-content')).toBe(false);
             expect(await evaluate(`getComputedStyle(document.querySelector('header')).display`)).toBe('none');
             expect(await evaluate(`document.documentElement.hasAttribute('data-login-required')`)).toBe(true);
-            expect(await text('#gate-brand')).toBe('Pulso');
+            expect(await text('#gate-brand')).toBe('Pulse');
+            expect(await evaluate(`document.title`)).toBe('Pulse');
             expect(await text('#gate-badge')).toBe('beta');
             expect(await text('#gate-tagline')).toBe('Automatic hospital on\u2011call schedule generator');      // (a non-breaking hyphen: "on-call" is not split across lines)
             expect(await visible('#gate-badge')).toBe(true);
@@ -260,7 +261,7 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await visible('#gate-code-form')).toBe(true);
 
             // A request for an invitation is an email to the owner
-            expect(await evaluate(`document.querySelector('#gate-links a').getAttribute('href')`)).toMatch(/^mailto:.+subject=Pulso/);
+            expect(await evaluate(`document.querySelector('#gate-links a').getAttribute('href')`)).toMatch(/^mailto:.+subject=Pulse%20invitation/);
         }, 120000);
 
         // The language: ?lang= in the address (for the visit), then what the person chose in the selector, then the browser's, then English
@@ -274,21 +275,22 @@ describeIfBrowser('the webapp in a browser', () => {
                 if (!keepVisit) await evaluate(`sessionStorage.removeItem('langVisit')`);
                 await send('Page.navigate', {url: `${base}${path}`});
                 await waitUntil(`document.readyState === 'complete' && document.body.dataset.authReady === 'true' && document.querySelector('#gate-title').textContent`, 'the landing');
-                return {title: await text('#gate-title'), html: await evaluate(`document.documentElement.lang`), search: await evaluate(`location.search`), chosen: await evaluate(`localStorage.getItem('lang')`)};
+                return {title: await text('#gate-title'), html: await evaluate(`document.documentElement.lang`), search: await evaluate(`location.search`), chosen: await evaluate(`localStorage.getItem('lang')`), brand: await text('#gate-brand'), docTitle: await evaluate(`document.title`)};
             };
             const english = 'Entry by invitation only', spanish = 'Acceso exclusivo por invitación';
             try {
                 // the browser decides: English whatever else it speaks, Spanish for a Spanish one
-                expect(await visit('/', 'fr-FR,fr')).toMatchObject({title: english, html: 'en', chosen: null});
+                // (the name of the app follows the language too: Pulse in English, Pulso in Spanish)
+                expect(await visit('/', 'fr-FR,fr')).toMatchObject({title: english, html: 'en', chosen: null, brand: 'Pulse', docTitle: 'Pulse'});
                 expect(await visit('/', 'en-US')).toMatchObject({title: english, html: 'en'});
-                expect(await visit('/', 'es-ES,es')).toMatchObject({title: spanish, html: 'es'});
+                expect(await visit('/', 'es-ES,es')).toMatchObject({title: spanish, html: 'es', brand: 'Pulso', docTitle: 'Pulso'});
                 // lang=es in the address gives Spanish to an English browser for the visit (reloads included), taken off the address...
-                expect(await visit('/?lang=es', 'en-US')).toEqual({title: spanish, html: 'es', search: '', chosen: null});
+                expect(await visit('/?lang=es', 'en-US')).toEqual({title: spanish, html: 'es', search: '', chosen: null, brand: 'Pulso', docTitle: 'Pulso'});
                 expect(await visit('/', 'en-US', {keepVisit: true})).toMatchObject({title: spanish});
                 // ...and it does not stick: a later visit, without the link, is in the browser's language again
                 expect(await visit('/', 'en-US')).toMatchObject({title: english, html: 'en', chosen: null});
                 // lang=en gives English to a Spanish browser for the visit, and the browser's language is back after it
-                expect(await visit('/?lang=en', 'es-ES')).toEqual({title: english, html: 'en', search: '', chosen: null});
+                expect(await visit('/?lang=en', 'es-ES')).toEqual({title: english, html: 'en', search: '', chosen: null, brand: 'Pulse', docTitle: 'Pulse'});
                 expect(await visit('/', 'es-ES')).toMatchObject({title: spanish});
                 // what the person chooses with the selector does stay, and beats the browser's
                 await evaluate(`localStorage.setItem('lang', 'es')`);
@@ -433,7 +435,7 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.text()).then(file => file.includes('d="' + document.querySelector('#brand-logo .logo-trace').getAttribute('d') + '"'))`)).toBe(true);
             expect(await evaluate(`getComputedStyle(document.querySelector('#logo-defs .logo-sweep')).animationName`)).toBe('logo-sweep');
             // The name next to it looks like the landing's (mixed case, bold, dark) and is in proportion to the logo (30 px)
-            expect(await text('#brand-name')).toBe('Pulso');
+            expect(await text('#brand-name')).toBe('Pulse');
             expect(await evaluate(`(() => { const style = getComputedStyle(document.querySelector('#brand-name')); return [style.fontSize, style.fontWeight, style.textTransform, style.color, style.fontFamily === getComputedStyle(document.querySelector('#gate-brand')).fontFamily]; })()`)).toEqual(['30px', '700', 'none', 'rgb(31, 41, 51)', true]);
             // ...with the version badge hanging off its right, smaller than the landing's and with its top at the top of the line
             const headerBadge = await evaluate(`(() => {
@@ -628,7 +630,7 @@ describeIfBrowser('the webapp in a browser', () => {
             await evaluate(`document.querySelector('#export-data-button').click()`);
             await waitUntil(`window.downloaded`, 'the download');
 
-            expect(await evaluate(`window.downloaded`)).toBe('pulso-data.json');
+            expect(await evaluate(`window.downloaded`)).toBe('pulse-data.json');
             const data = JSON.parse(await evaluate(`window.blobs[0].text()`));
             expect(data.uid).toBe('ann');
             expect(data.config.doctors.map(doctor => doctor.id)).toEqual(['zoe', 'zed']);
