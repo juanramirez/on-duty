@@ -11,6 +11,10 @@
     <script src="/vendor/firebase-auth-compat.js"></script>
     <script src="/vendor/firebase-firestore-compat.js"></script>
     <style>
+        /* Behind registration the server marks the page (data-login-required) from the first byte: the app is not painted, not even for
+           an instant, while the page works out who is there; only the photo is. hideGate() lifts the mark. */
+        html[data-login-required] #app-content, html[data-login-required] header, html[data-login-required] footer { display: none; }
+        html[data-login-required] #gate-backdrop.hidden { display: block; }
         /* The landing shows only the photo and the card: no header over it */
         body.gate-open header, body.gate-open footer { display: none; }
         .halo { text-shadow: 0 0 14px rgba(255,255,255,.95), 0 0 4px rgba(255,255,255,.9); }
@@ -2632,6 +2636,7 @@
             gate.backdrop.classList.add('hidden');
             document.body.classList.remove('gate-open');
             gate.content.classList.remove('hidden');
+            document.documentElement.removeAttribute('data-login-required');
         };
 
         // Joins with the token; on success `me` is the registered person, otherwise the gate says what is wrong
@@ -2853,6 +2858,11 @@
             }
             await enterApp();
         };
+
+        // If Firebase is slow to say who is there, do not leave only the photo: show the landing (it gives way to the app if the answer is a member)
+        publicConfigReady.then(() => setTimeout(() => {
+            if (loginRequired && document.body.dataset.authReady !== 'true' && gate.box.classList.contains('hidden')) showGate({mode: 'code'});
+        }, 4000));
 
         // `data-auth-ready` says Firebase has answered who is there and the page has reacted (the tests wait for it before pretending to be someone)
         auth.onAuthStateChanged(async (user) => {

@@ -40,6 +40,11 @@ describe('the service behind registration', () => {
         expect(await json(await call(null, '/api/public-config'))).toMatchObject({loginRequired: true, version: expect.any(String)});
     });
 
+    // Regression: the app was painted for an instant before the landing replaced it (the page only knew after asking the server)
+    it('marks the page as behind registration from the first byte, so the app is not painted before the landing', async () => {
+        expect(await (await call(null, '/')).text()).toMatch(/<html lang="en" data-login-required>/);
+    });
+
     it('keeps out whoever has logged in but is not a member, and says why', async () => {
         const response = await call('stranger', '/api/config');
 
@@ -145,5 +150,6 @@ describe('without registration (local development)', () => {
     it('has no login screen and everybody who logs in may use it', async () => {
         expect(await json(await call(null, '/api/public-config'))).toMatchObject({loginRequired: false});
         expect((await call('anyone', '/api/config')).status).toBe(200);
+        expect(await (await call(null, '/')).text()).not.toContain('<html lang="en" data-login-required>');
     });
 });

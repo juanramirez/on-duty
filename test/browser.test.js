@@ -175,6 +175,7 @@ describeIfBrowser('the webapp in a browser', () => {
 
             expect(await visible('#app-content')).toBe(false);
             expect(await evaluate(`getComputedStyle(document.querySelector('header')).display`)).toBe('none');
+            expect(await evaluate(`document.documentElement.hasAttribute('data-login-required')`)).toBe(true);
             expect(await text('#gate-brand')).toBe('Pulso');
             expect(await text('#gate-badge')).toBe('beta');
             expect(await text('#gate-tagline')).toBe('Automatic hospital on-call schedule generator');
@@ -260,6 +261,8 @@ describeIfBrowser('the webapp in a browser', () => {
             await waitUntil(`document.querySelector('#gate').classList.contains('hidden')`, 'the landing to close');
 
             expect(await visible('#app-content')).toBe(true);
+            expect(await evaluate(`getComputedStyle(document.querySelector('#app-content')).display !== 'none' && getComputedStyle(document.querySelector('header')).display !== 'none'`)).toBe(true);
+            expect(await evaluate(`document.documentElement.hasAttribute('data-login-required')`)).toBe(false);
             expect(await visible('#gate-backdrop')).toBe(false);
             expect(await members.isMember('ana')).toBe(true);
             expect(await evaluate(`localStorage.getItem('onDutyInvite')`)).toBeNull();
