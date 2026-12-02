@@ -711,13 +711,17 @@
 
         const userRef = () => db.collection('users').doc(currentUser.uid);
 
+        // What the account keeps: what the person chose. The language only if they picked it in the selector, never the browser's nor
+        // the one of a link (?lang=), or an English browser would find the account speaking Spanish after one visit from a Spanish link.
+        const prefsToSave = () => ({
+            ...(localStorage.getItem('lang') ? {lang: localStorage.getItem('lang')} : {}),
+            apiEndpoint: el.api.value,
+            weekStart: localStorage.getItem('weekStart') || ''
+        });
+
         const saveSettingsToCloud = async () => {
             if (!currentUser) return;
-            await userRef().collection('settings').doc('prefs').set({
-                lang: localStorage.getItem('lang') || navigator.language,
-                apiEndpoint: el.api.value,
-                weekStart: localStorage.getItem('weekStart') || ''
-            }, { merge: true });
+            await userRef().collection('settings').doc('prefs').set(prefsToSave(), { merge: true });
         };
 
         const loadSettingsFromCloud = async () => {
@@ -727,11 +731,12 @@
             const s = snap.data();
             if (s.apiEndpoint) el.api.value = s.apiEndpoint;
             const savedLang = s.lang?.startsWith('es') ? 'es' : s.lang ? 'en' : null;
-            const currentLang = (localStorage.getItem('lang') || navigator.language).startsWith('es') ? 'es' : 'en';
+            const currentLang = locale.startsWith('es') ? 'es' : 'en';
             if (s.weekStart === 'mon' || s.weekStart === 'sun') {
                 localStorage.setItem('weekStart', s.weekStart);
             }
-            if (savedLang && savedLang !== currentLang) {
+            // (a link's ?lang= holds for the visit: the account's language does not take it away)
+            if (savedLang && savedLang !== currentLang && !visitLang) {
                 localStorage.setItem('lang', savedLang);
                 location.reload();
             }
@@ -779,8 +784,9 @@
             }).join('');
         };
 
-        // The language, in this order: ?lang=es or ?lang=en in the address (kept as the person's choice, and taken off the address so that
-        // the language selector can change it later), what the person chose before, the browser's, and English
+        // The language, in this order: ?lang=es or ?lang=en in the address (for this visit only, not as a choice: it is taken off the
+        // address and kept in the tab's session, so reloading and signing in keep it), what the person chose with the selector, the
+        // browser's, and English. So a browser in English gets English unless the person or a link says otherwise.
         const asLanguage = (value) => /^(es|en)(-|_|$)/i.test(value || '') ? value.slice(0, 2).toLowerCase() : null;
         const linkLang = asLanguage(new URLSearchParams(location.search).get('lang'));
         if (new URLSearchParams(location.search).has('lang')) {
@@ -788,8 +794,9 @@
             rest.delete('lang');
             history.replaceState({}, '', location.pathname + (rest.toString() ? `?${rest}` : '') + location.hash);
         }
-        if (linkLang) { try { localStorage.setItem('lang', linkLang); } catch { /* it still applies to this visit */ } }
-        const locale = linkLang || localStorage.getItem('lang') || navigator.language;
+        if (linkLang) { try { sessionStorage.setItem('langVisit', linkLang); } catch { /* it still applies to this page load */ } }
+        const visitLang = linkLang || (() => { try { return asLanguage(sessionStorage.getItem('langVisit')); } catch { return null; } })();
+        const locale = visitLang || localStorage.getItem('lang') || navigator.language;
         const ui = {
             en: {
                 pageTitle: 'On-duty schedule generator',
@@ -1308,7 +1315,8 @@
         el.langSelect.value = locale.startsWith('es') ? 'es' : 'en';
         el.apiToggle.title = t.apiToggle;
         el.langSelect.addEventListener('change', () => {
-            localStorage.setItem('lang', el.langSelect.value);
+            localStorage.setItem('lang', el.langSelect.value);       // the choice (it also ends the visit's ?lang=)
+            try { sessionStorage.removeItem('langVisit'); } catch { /* nothing to remove */ }
             location.reload();
         });
         el.labelWeekStart.textContent = t.labelWeekStart;
@@ -2770,7 +2778,7 @@
             gate.emailStatus.textContent = '';
             try {
                 const email = gate.email.value.trim();
-                await auth.sendSignInLinkToEmail(email, {url: location.origin + location.pathname, handleCodeInApp: true});
+                await auth.sendSignInLinkToEmail(email, {url: `${location.origin}${location.pathname}?lang=${locale.startsWith('es') ? 'es' : 'en'}`, handleCodeInApp: true});
                 localStorage.setItem(EMAIL_KEY, email);
                 gate.emailStatus.textContent = t.emailSent;
             } catch (err) {
@@ -3079,7 +3087,7 @@
             el.emailStatus.textContent = '';
             try {
                 const email = el.emailInput.value.trim();
-                await auth.sendSignInLinkToEmail(email, {url: location.origin + location.pathname, handleCodeInApp: true});
+                await auth.sendSignInLinkToEmail(email, {url: `${location.origin}${location.pathname}?lang=${locale.startsWith('es') ? 'es' : 'en'}`, handleCodeInApp: true});
                 localStorage.setItem(EMAIL_KEY, email);
                 el.emailStatus.textContent = t.emailSent;
             } catch (err) {
