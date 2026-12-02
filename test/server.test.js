@@ -76,7 +76,7 @@ describe('the API needs a logged-in user', () => {
         for (const name of used) {
             const response = await call(null, `/vendor/${name}`);
             expect([name, response.status]).toEqual([name, 200]);
-            expect((await response.text()).length).toBeGreaterThan(1000);
+            expect((await response.text()).length).toBeGreaterThan(100);      // not an empty file (the logo is a small SVG)
         }
         expect((await call(null, '/vendor/tailwind.css')).headers.get('content-type')).toContain('text/css');
         expect((await call(null, '/vendor/chart.umd.js')).headers.get('content-type')).toContain('javascript');

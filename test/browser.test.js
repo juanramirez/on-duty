@@ -171,6 +171,10 @@ describeIfBrowser('the webapp in a browser', () => {
             await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the login screen');
 
             expect(await visible('#app-content')).toBe(false);
+            // The logo: the page's icon and the mark next to the name
+            expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.headers.get('content-type'))`)).toBe('image/svg+xml');
+            expect(await evaluate(`document.querySelector('link[rel=icon]').getAttribute('href')`)).toBe('/vendor/logo.svg');
+            expect(await evaluate(`document.querySelector('header img').complete && document.querySelector('header img').naturalWidth`)).toBeGreaterThan(0);
             // The landing has a blurred photo of a hospital behind it, which is really served
             expect(await visible('#gate-backdrop')).toBe(true);
             expect(await evaluate(`getComputedStyle(document.querySelector('#gate-backdrop > div')).filter`)).toMatch(/blur\(6px\)/);
