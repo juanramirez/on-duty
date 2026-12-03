@@ -66,6 +66,19 @@ describe('the API needs a logged-in user', () => {
         expect(page.headers.get('content-type')).toContain('text/html');
     });
 
+    // The author's story is public (it holds nobody's data) and it is where the donation link is
+    it("serves the author's page, publicly, with the way to the donation page and to the project", async () => {
+        for (const path of ['/story', '/historia']) {
+            const response = await call(null, path);
+            expect([path, response.status]).toEqual([path, 200]);
+            expect(response.headers.get('content-type')).toContain('text/html');
+            const html = await response.text();
+            expect(html).toContain('https://buymeacoffee.com/juanramirev');
+            expect(html).toContain('https://github.com/juanramirez/on-duty');
+            expect(html).not.toMatch(/<(script|link)[^>]+(src|href)="https?:/);
+        }
+    });
+
     // The page used to load Tailwind, Chart.js and Firebase from third-party CDNs, which told them who was using the service
     it('serves the libraries of the page itself, publicly, and nothing else from the disk', async () => {
         const html = await (await call(null, '/')).text();

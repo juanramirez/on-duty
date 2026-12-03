@@ -1,6 +1,6 @@
-// Same theme as the one the page used to declare for the Tailwind CDN script (web/index.html)
+// Same theme as the one the page used to declare for the Tailwind CDN script (web/index.html, web/story.html)
 module.exports = {
-    content: ['./web/index.html'],
+    content: ['./web/index.html', './web/story.html'],
     theme: {
         extend: {
             colors: {

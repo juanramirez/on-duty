@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pulse</title>
+    <link rel="icon" href="/vendor/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/vendor/tailwind.css">
+</head>
+<body class="min-h-screen bg-mist text-ink antialiased">
+    <main class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-8 sm:px-6">
+        <a id="back-top" href="/" class="flex items-center gap-2 self-start text-sm text-slate-600 hover:text-accent">
+            <img src="/vendor/logo.svg" alt="" class="h-9 w-9">
+            <span id="brand" class="text-xl font-bold text-ink">Pulse</span>
+        </a>
+
+        <article class="mt-8 rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-10">
+            <h1 id="story-title" class="text-3xl font-bold text-balance"></h1>
+            <div id="story-intro" class="mt-5 space-y-4 text-lg leading-relaxed text-slate-700"></div>
+            <h2 id="story-why-title" class="mt-8 text-2xl font-bold"></h2>
+            <div id="story-why" class="mt-4 space-y-4 text-lg leading-relaxed text-slate-700"></div>
+            <h2 id="story-feedback-title" class="mt-8 text-2xl font-bold"></h2>
+            <p id="story-feedback" class="mt-4 text-lg leading-relaxed text-slate-700"></p>
+            <div class="mt-4">
+                <a id="story-mail" href="mailto:juan.ramirez.ruiz@gmail.com"
+                   class="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-white px-5 text-base font-semibold text-ink transition hover:bg-mist focus:outline-none focus:ring-4 focus:ring-slate-300/50"></a>
+            </div>
+
+            <h2 id="story-coffee-title" class="mt-8 text-2xl font-bold"></h2>
+            <p id="story-coffee" class="mt-4 text-lg leading-relaxed text-slate-700"></p>
+
+            <div class="mt-8 flex flex-wrap items-center gap-4">
+                <a id="story-cta" href="https://buymeacoffee.com/juanramirev" target="_blank" rel="noopener noreferrer"
+                   class="flex h-11 items-center rounded-lg bg-amber-400 px-5 text-base font-semibold text-amber-900 transition hover:bg-amber-300 focus:outline-none focus:ring-4 focus:ring-amber-300/50"></a>
+                <a id="story-back" href="/" class="text-base text-accent underline underline-offset-2 hover:text-red-900"></a>
+            </div>
+        </article>
+
+        <p class="mt-6 text-center text-sm text-slate-500">
+            <a id="story-code" href="https://github.com/juanramirez/on-duty" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-accent"></a>
+        </p>
+    </main>
+
+    <script>
+        const texts = {
+            en: {
+                brand: 'Pulse',
+                pageTitle: 'My story',
+                title: 'Hi, I\'m Juan',
+                intro: [
+                    'I was born in 1983 in Chiclana, in Cádiz (Spain), and I studied Computer Engineering in Granada. For almost fifteen years I made my living as a software engineer, and I loved it.',
+                    'In 2020 I had a brain tumour removed. I came through it, but with cognitive after-effects that mean I can no longer work as a programmer. For a while I missed writing code a lot. Today, with the help of artificial intelligence, I can do some things again, this time for the pure pleasure of it.'
+                ],
+                whyTitle: 'Why Pulse',
+                why: [
+                    'My wife, Blanca, is a paediatrician, and through her I know what a puzzle it is for doctors to share out the on-call shifts: who can, who would rather not, how many each one has had, not too many in a row… It looked to me like a perfect problem for genetic algorithms, which I had studied at university and had fascinated me.',
+                    'So in 2015–2016 I wrote on-duty, a command-line tool that works out the shifts. Now I have rescued it and I am giving it a web interface, so that anyone can use it without opening a terminal.'
+                ],
+                feedbackTitle: 'Tell me what you think',
+                feedback: 'Does something not work, is something missing, or would you just like to say hello? I read every message.',
+                mail: '✉ Write to me',
+                coffeeTitle: 'If it is useful to you',
+                coffee: 'Pulse is a personal project that I make with a lot of care. If it helps you or your department, and you feel like it, you can buy me a coffee. It would make me very happy.',
+                cta: '☕ Buy me a coffee',
+                back: '← Back to Pulse',
+                code: 'The code of on-duty, on GitHub'
+            },
+            es: {
+                brand: 'Pulso',
+                pageTitle: 'Mi historia',
+                title: 'Hola, soy Juan',
+                intro: [
+                    'Nací en 1983 en Chiclana, en Cádiz, y estudié Ingeniería en Informática en Granada. Durante casi quince años me gané la vida como ingeniero de software, y me encantaba.',
+                    'En 2020 me extirparon un tumor cerebral. Salí adelante, pero con secuelas cognitivas que ya no me permiten dedicarme profesionalmente a la programación. Durante un tiempo eché mucho de menos escribir código. Hoy, con la ayuda de la inteligencia artificial, he vuelto a poder hacer algunas cosas, esta vez por el puro gusto de hacerlas.'
+                ],
+                whyTitle: 'Por qué Pulso',
+                why: [
+                    'Mi mujer, Blanca, es pediatra, y gracias a ella conozco el rompecabezas que supone para los médicos repartir las guardias: quién puede, quién prefiere no hacerlas, cuántas lleva cada uno, que no se junten demasiadas seguidas… Me pareció un problema perfecto para los algoritmos genéticos, que había estudiado en la carrera y me habían fascinado.',
+                    'Así que en 2015-2016 creé on-duty, una herramienta de línea de comandos que calcula los turnos de guardia. Ahora la he rescatado y le estoy dando una interfaz web, para que cualquiera pueda usarla sin abrir una terminal.'
+                ],
+                feedbackTitle: 'Dime qué te parece',
+                feedback: '¿Algo no funciona, te falta algo, o simplemente quieres saludarme? Leo todos los mensajes.',
+                mail: '✉ Escríbeme',
+                coffeeTitle: 'Si te resulta útil',
+                coffee: 'Pulso es un proyecto personal que hago con mucho cariño. Si te ayuda a ti o a tu servicio, y te apetece, puedes invitarme a un café. Me haría mucha ilusión.',
+                cta: '☕ Invítame a un café',
+                back: '← Volver a Pulso',
+                code: 'El código de on-duty, en GitHub'
+            }
+        };
+
+        // The same order as the app: ?lang= in the address, then what the person chose in the selector, then the browser's language
+        const asLanguage = (value) => value ? (String(value).toLowerCase().startsWith('es') ? 'es' : 'en') : null;
+        const stored = (storage, key) => { try { return storage.getItem(key); } catch { return null; } };
+        const linkLang = asLanguage(new URLSearchParams(location.search).get('lang'));
+        const lang = linkLang || asLanguage(stored(localStorage, 'lang')) || asLanguage(navigator.language) || 'en';
+        const t = texts[lang];
+
+        // Going back keeps a link's language for the visit
+        const back = `/${linkLang ? `?lang=${linkLang}` : ''}`;
+        // "on-duty" in a text is a link to the project
+        const repo = 'https://github.com/juanramirez/on-duty';
+        const paragraph = (text) => {
+            const p = document.createElement('p');
+            text.split('on-duty').forEach((piece, index) => {
+                if (index > 0) {
+                    const link = Object.assign(document.createElement('a'), {href: repo, target: '_blank', rel: 'noopener noreferrer', textContent: 'on-duty', className: 'text-accent underline underline-offset-2 hover:text-red-900'});
+                    p.append(link);
+                }
+                p.append(piece);
+            });
+            return p;
+        };
+        const paragraphs = (id, list) => document.querySelector(id).replaceChildren(...list.map(paragraph));
+        const set = (id, text) => { document.querySelector(id).textContent = text; };
+
+        document.documentElement.lang = lang;
+        document.title = `${t.pageTitle} · ${t.brand}`;
+        set('#brand', t.brand);
+        set('#story-title', t.title);
+        paragraphs('#story-intro', t.intro);
+        set('#story-why-title', t.whyTitle);
+        paragraphs('#story-why', t.why);
+        set('#story-feedback-title', t.feedbackTitle);
+        set('#story-feedback', t.feedback);
+        set('#story-mail', t.mail);
+        document.querySelector('#story-mail').href = `mailto:juan.ramirez.ruiz@gmail.com?subject=${encodeURIComponent(`${t.brand} Feedback`)}`;
+        set('#story-coffee-title', t.coffeeTitle);
+        set('#story-coffee', t.coffee);
+        set('#story-cta', t.cta);
+        set('#story-back', t.back);
+        set('#story-code', t.code);
+        document.querySelector('#back-top').href = back;
+        document.querySelector('#story-back').href = back;
+    </script>
+</body>
+</html>
