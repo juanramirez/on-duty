@@ -221,8 +221,8 @@ describeIfBrowser('the webapp in a browser', () => {
             // The inline logo of the landing draws the same as the file of the icon and the header (it is the same drawing, animated)
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.text()).then(file => { const trace = document.querySelector('#gate-logo .logo-trace').getAttribute('d'); return file.includes('d="' + trace + '"') && file.includes('fill="#b91c1c"') && file.includes('viewBox="0 0 64 64"'); })`)).toBe(true);
             // A blurred photo of a hospital behind it, which is really served
-            expect(await visible('#gate-backdrop')).toBe(true);
-            expect(await evaluate(`getComputedStyle(document.querySelector('#gate-backdrop > div')).filter`)).toMatch(/blur\(6px\)/);
+            expect(await visible('#page-backdrop')).toBe(true);
+            expect(await evaluate(`getComputedStyle(document.querySelector('#page-backdrop > div')).filter`)).toMatch(/blur\(6px\)/);
             expect(await evaluate(`fetch('/vendor/hospital.jpg').then(response => response.headers.get('content-type'))`)).toBe('image/jpeg');
             expect(await evaluate(`new Promise(resolve => { const image = new Image(); image.onload = () => resolve(image.naturalWidth); image.onerror = () => resolve(0); image.src = '/vendor/hospital.jpg'; })`)).toBeGreaterThan(1000);
             // Texts over the photo: dark, with a light halo
@@ -480,7 +480,7 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await visible('#app-content')).toBe(true);
             expect(await evaluate(`getComputedStyle(document.querySelector('#app-content')).display !== 'none' && getComputedStyle(document.querySelector('header')).display !== 'none'`)).toBe(true);
             expect(await evaluate(`document.documentElement.hasAttribute('data-login-required')`)).toBe(false);
-            expect(await visible('#gate-backdrop')).toBe(false);
+            expect(await visible('#page-backdrop')).toBe(true);            // the photo stays: it is the background of the whole page, and the app sits in cards over it
             expect(await members.isMember('ana')).toBe(true);
             expect(await evaluate(`localStorage.getItem('onDutyInvite')`)).toBeNull();
         }, 120000);

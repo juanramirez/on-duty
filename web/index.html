@@ -14,7 +14,6 @@
         /* Behind registration the server marks the page (data-login-required) from the first byte: the app is not painted, not even for
            an instant, while the page works out who is there; only the photo is. hideGate() lifts the mark. */
         html[data-login-required] #app-content, html[data-login-required] header, html[data-login-required] footer { display: none; }
-        html[data-login-required] #gate-backdrop.hidden { display: block; }
         /* The landing shows only the photo and the card: no header over it */
         body.gate-open header, body.gate-open footer { display: none; }
         .halo { text-shadow: 0 0 14px rgba(255,255,255,.95), 0 0 4px rgba(255,255,255,.9); }
@@ -50,7 +49,7 @@
         </defs>
     </svg>
     <main class="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:px-8">
-        <header class="border-b border-line pb-5">
+        <header class="rounded-xl border border-line bg-white/95 px-5 py-4 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <div class="flex items-center gap-2">
                     <svg id="brand-logo" viewBox="0 0 64 64" role="img" aria-label="Pulse logo" class="h-14 w-14 shrink-0">
@@ -214,8 +213,8 @@
 
         <section id="message" class="hidden mt-4 rounded-md border px-4 py-3 text-sm"></section>
 
-        <!-- The landing's background: a blurred photo of a hospital, behind everything while the login screen is shown -->
-        <div id="gate-backdrop" class="hidden pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <!-- The background of the whole page: a blurred photo of a hospital, with a light veil. What is not the landing sits in white cards. -->
+        <div id="page-backdrop" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
             <div class="absolute -inset-8 scale-105 bg-cover bg-center blur-[6px]" style="background-image: url('/vendor/hospital.jpg')"></div>
             <div class="absolute inset-0 bg-white/45"></div>
         </div>
@@ -349,8 +348,8 @@
         </section>
 
         <section id="layout-grid" class="grid flex-1 gap-5 py-5 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
-            <aside class="flex min-w-0 border-b border-line pb-5 lg:border-b-0 lg:border-r lg:pb-0">
-                <div id="config-content" class="flex-1 min-w-0 lg:pr-5">
+            <aside class="flex min-w-0 rounded-xl border border-line bg-white/95 p-5 shadow-sm lg:self-start">
+                <div id="config-content" class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
                     <h2 id="label-configuration" class="text-base font-semibold text-ink">Configuration</h2>
                     <div class="flex items-center gap-2">
@@ -522,7 +521,7 @@
                     <div id="schedule-grid" class="hidden"></div>
                 </div>
 
-                <details id="history-panel" class="hidden group mt-5 border-t border-line pt-5">
+                <details id="history-panel" class="hidden group mt-5 rounded-xl border border-line bg-white/95 p-5 shadow-sm">
                     <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-ink">
                         <span id="label-history">Schedule history</span>
                         <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-90" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
@@ -536,10 +535,10 @@
         </div><!-- end app-content -->
     </main>
 
-    <footer class="border-t border-line">
-        <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-            <p id="footer-brand" class="text-xs text-slate-400">Pulse</p>
-            <p id="app-version" class="text-xs text-slate-400"></p>
+    <footer class="mx-auto mb-4 w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between rounded-xl border border-line bg-white/90 px-4 py-2 shadow-sm">
+            <p id="footer-brand" class="text-xs text-slate-500">Pulse</p>
+            <p id="app-version" class="text-xs text-slate-500"></p>
         </div>
     </footer>
 
@@ -2668,7 +2667,6 @@
 
         const gate = {
             box: document.querySelector('#gate'),
-            backdrop: document.querySelector('#gate-backdrop'),
             content: document.querySelector('#app-content'),
             badge: document.querySelector('#gate-badge'),
             title: document.querySelector('#gate-title'),
@@ -2732,7 +2730,6 @@
             } catch { loginRequired = false; }
             if (loginRequired && gate.box.classList.contains('hidden')) {
                 gate.content.classList.add('hidden');
-                gate.backdrop.classList.remove('hidden');
                 document.body.classList.add('gate-open');
             }
         })();
@@ -2767,7 +2764,6 @@
             if (mode) gateMode = mode;
             const step = signedIn || gateMode === 'code' ? 'code' : 'signin';
             gate.box.classList.remove('hidden');
-            gate.backdrop.classList.remove('hidden');
             document.body.classList.add('gate-open');
             gate.content.classList.add('hidden');
             el.historyPanel.classList.add('hidden');
@@ -2793,7 +2789,6 @@
 
         const hideGate = () => {
             gate.box.classList.add('hidden');
-            gate.backdrop.classList.add('hidden');
             document.body.classList.remove('gate-open');
             gate.content.classList.remove('hidden');
             document.documentElement.removeAttribute('data-login-required');
