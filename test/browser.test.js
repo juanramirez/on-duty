@@ -282,6 +282,7 @@ describeIfBrowser('the webapp in a browser', () => {
                 // the browser decides: English whatever else it speaks, Spanish for a Spanish one
                 // (the name of the app follows the language too: Pulse in English, Pulso in Spanish)
                 expect(await visit('/', 'fr-FR,fr')).toMatchObject({title: english, html: 'en', chosen: null, brand: 'Pulse', docTitle: 'Pulse'});
+                expect(await text('#coffee-link')).toBe('☕ Buy me a coffee');
                 expect(await visit('/', 'en-US')).toMatchObject({title: english, html: 'en'});
                 expect(await visit('/', 'es-ES,es')).toMatchObject({title: spanish, html: 'es', brand: 'Pulso', docTitle: 'Pulso'});
                 // lang=es in the address gives Spanish to an English browser for the visit (reloads included), taken off the address...

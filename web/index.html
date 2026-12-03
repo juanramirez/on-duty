@@ -209,6 +209,7 @@
                         Feedback
                     </a>
                     <a
+                        id="coffee-link"
                         href="https://buymeacoffee.com/juanramirev"
                         target="_blank"
                         rel="noopener noreferrer"
@@ -890,6 +891,7 @@
                 freeLabel: 'Free',
                 betaFreeLabel: 'Free during the beta',
                 brand: 'Pulse',
+                coffee: '☕ Buy me a coffee',
                 signInRequired: 'Sign in with Google to use Pulse.',
                 gateNotRegistered: (who) => `You are signed in${who ? ` as ${who}` : ''}, but this account is not registered yet. Enter your invitation token to register.`,
                 gateTagline: 'Automatic hospital on‑call schedule generator',
@@ -1133,6 +1135,7 @@
                 freeLabel: 'Gratis',
                 betaFreeLabel: 'Gratis durante la beta',
                 brand: 'Pulso',
+                coffee: '☕ Invítame a un café',
                 signInRequired: 'Inicia sesión con Google para usar Pulso.',
                 gateNotRegistered: (who) => `Has iniciado sesión${who ? ` como ${who}` : ''}, pero esta cuenta aún no está registrada. Escribe el token de tu invitación para registrarte.`,
                 gateTagline: 'Generador automático de calendarios de guardias hospitalarias',
@@ -2649,6 +2652,7 @@
             set('#brand-name', t.brand);
             set('#gate-brand', t.brand);
             set('#footer-brand', t.brand);
+            set('#coffee-link', t.coffee);
             for (const logo of document.querySelectorAll('#brand-logo, #gate-logo')) logo.setAttribute('aria-label', `${t.brand} logo`);
             document.querySelector('#feedback-link').href = `mailto:juan.ramirez.ruiz@gmail.com?subject=${encodeURIComponent(`${t.brand} Feedback`)}`;
             set('#gate-tagline', t.gateTagline);
