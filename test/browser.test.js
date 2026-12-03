@@ -330,14 +330,14 @@ describeIfBrowser('the webapp in a browser', () => {
                 // the browser decides: English whatever else it speaks, Spanish for a Spanish one
                 // (the name of the app follows the language too: Pulse in English, Pulso in Spanish)
                 expect(await visit('/', 'fr-FR,fr')).toMatchObject({title: english, html: 'en', chosen: null, brand: 'Pulse', docTitle: 'Pulse'});
-                expect(await text('#feedback-label')).toBe('Feedback');
+                expect(await text('#about-label')).toBe('About Pulse');
                 expect(await visit('/', 'en-US')).toMatchObject({title: english, html: 'en'});
                 expect(await visit('/', 'es-ES,es')).toMatchObject({title: spanish, html: 'es', brand: 'Pulso', docTitle: 'Pulso'});
-                expect(await text('#feedback-label')).toBe('Cuéntame qué te parece');
+                expect(await text('#about-label')).toBe('Sobre Pulso');
                 // lang=es in the address gives Spanish to an English browser for the visit (reloads included), taken off the address...
                 expect(await visit('/?lang=es', 'en-US')).toEqual({title: spanish, html: 'es', search: '', chosen: null, brand: 'Pulso', docTitle: 'Pulso'});
-                // (the feedback button leads to the author's page, and takes the visit's language with it; the coffee is there, not here)
-                expect(await evaluate(`[document.querySelector('#feedback-link').getAttribute('href'), Boolean(document.querySelector('#coffee-link'))]`)).toEqual(['/story?lang=es', false]);
+                // (the "About" button leads to the author's page, and takes the visit's language with it; the coffee is there, not here)
+                expect(await evaluate(`[document.querySelector('#about-link').getAttribute('href'), Boolean(document.querySelector('#coffee-link'))]`)).toEqual(['/story?lang=es', false]);
                 expect(await visit('/', 'en-US', {keepVisit: true})).toMatchObject({title: spanish});
                 // ...and it does not stick: a later visit, without the link, is in the browser's language again
                 expect(await visit('/', 'en-US')).toMatchObject({title: english, html: 'en', chosen: null});

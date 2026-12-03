@@ -67,14 +67,14 @@
                 <div class="flex flex-col items-end gap-2">
                 <div class="ml-auto flex flex-wrap items-center justify-end gap-3">
                     <a
-                        id="feedback-link"
+                        id="about-link"
                         href="/story"
                         class="flex h-10 items-center gap-1.5 rounded-md border border-line bg-white px-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"
                     >
                         <svg class="h-4 w-4 shrink-0 text-accent" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path d="m9.653 16.915-.005-.003-.019-.01a20.759 20.759 0 0 1-1.162-.682 22.045 22.045 0 0 1-2.582-1.9C4.045 12.733 2 10.352 2 7.5a4.5 4.5 0 0 1 8-2.828A4.5 4.5 0 0 1 18 7.5c0 2.852-2.044 5.233-3.885 6.82a22.049 22.049 0 0 1-3.744 2.582l-.019.01-.005.003h-.002a.739.739 0 0 1-.69.001l-.002-.001Z"/>
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd"/>
                         </svg>
-                        <span id="feedback-label" class="hidden sm:inline">Feedback</span>
+                        <span id="about-label" class="hidden sm:inline">About Pulse</span>
                     </a>
                     <button
                         id="signin-button"
@@ -880,7 +880,7 @@
                 freeLabel: 'Free',
                 betaFreeLabel: 'Free during the beta',
                 brand: 'Pulse',
-                feedback: 'Feedback',
+                about: 'About Pulse',
                 signInRequired: 'Sign in with Google to use Pulse.',
                 gateNotRegistered: (who) => `You are signed in${who ? ` as ${who}` : ''}, but this account is not registered yet. Enter your invitation token to register.`,
                 gateTagline: 'Automatic hospital on‑call schedule generator',
@@ -1124,7 +1124,7 @@
                 freeLabel: 'Gratis',
                 betaFreeLabel: 'Gratis durante la beta',
                 brand: 'Pulso',
-                feedback: 'Cuéntame qué te parece',
+                about: 'Sobre Pulso',
                 signInRequired: 'Inicia sesión con Google para usar Pulso.',
                 gateNotRegistered: (who) => `Has iniciado sesión${who ? ` como ${who}` : ''}, pero esta cuenta aún no está registrada. Escribe el token de tu invitación para registrarte.`,
                 gateTagline: 'Generador automático de calendarios de guardias hospitalarias',
@@ -2641,11 +2641,11 @@
             set('#brand-name', t.brand);
             set('#gate-brand', t.brand);
             set('#footer-brand', t.brand);
-            set('#feedback-label', t.feedback);
-            document.querySelector('#feedback-link').setAttribute('aria-label', t.feedback);      // alone, the heart says nothing on a narrow screen
+            set('#about-label', t.about);
+            document.querySelector('#about-link').setAttribute('aria-label', t.about);      // alone, the icon says nothing on a narrow screen
             for (const logo of document.querySelectorAll('#brand-logo, #gate-logo')) logo.setAttribute('aria-label', `${t.brand} logo`);
-            // The feedback button leads to the author's page (a link's language goes with it)
-            document.querySelector('#feedback-link').href = visitLang ? `/story?lang=${visitLang}` : '/story';
+            // The "About" button leads to the author's page (a link's language goes with it)
+            document.querySelector('#about-link').href = visitLang ? `/story?lang=${visitLang}` : '/story';
             set('#gate-tagline', t.gateTagline);
             set('#lang-prompt-text', t.langPromptText);
             set('#lang-prompt-yes', t.langPromptYes);
