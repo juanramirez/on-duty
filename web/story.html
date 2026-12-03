@@ -38,6 +38,16 @@
                 <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
                     <label>Website <input id="story-website" name="website" type="text" tabindex="-1" autocomplete="off"></label>
                 </div>
+                <!-- The captcha: an image of characters to type (made by this server, no third party) -->
+                <div id="story-captcha" class="hidden w-fit max-w-full space-y-1.5">
+                    <label for="story-captcha-text" id="story-captcha-label" class="block text-sm font-medium text-slate-700"></label>
+                    <div class="flex items-center gap-2">
+                        <img id="story-captcha-image" alt="" width="230" height="80" class="block h-auto max-w-full rounded-lg border border-line bg-[#f1f3f6]">
+                        <button id="story-captcha-reload" type="button" class="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-white text-xl leading-none text-slate-600 hover:bg-mist focus:outline-none focus:ring-4 focus:ring-accent/20">↻</button>
+                    </div>
+                    <input id="story-captcha-text" type="text" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                           class="block w-full max-w-[230px] rounded-md border border-line bg-white px-3 py-2 text-base uppercase tracking-[.15em] text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20">
+                </div>
                 <div class="flex flex-wrap items-center gap-3">
                     <button id="story-send" type="submit" class="flex h-11 items-center rounded-lg bg-accent px-5 text-base font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:opacity-60"></button>
                     <p id="story-status" role="status" class="text-base"></p>
@@ -90,6 +100,12 @@
                 emptyMessage: 'Write a message first.',
                 invalidEmail: 'That email does not look right.',
                 tooMany: 'Too many messages for now. Try again later.',
+                captchaLabel: 'Type the characters in the image',
+                captchaAlt: 'Image with five distorted characters',
+                captchaReload: 'Another image',
+                captchaRequired: 'Type the characters of the image.',
+                captchaFailed: 'The characters do not match. Try the new image.',
+                captchaUnavailable: 'The image could not be loaded. Click the ↻ button to try again.',
                 failed: 'The message could not be sent. You can write to me at juan.ramirez.ruiz@gmail.com.',
                 coffeeTitle: 'If it is useful to you',
                 coffee: 'Pulse is a personal project that I make with a lot of care. If it helps you or your department, and you feel like it, you can buy me a coffee. It would make me very happy.',
@@ -122,6 +138,12 @@
                 emptyMessage: 'Escribe primero un mensaje.',
                 invalidEmail: 'Ese correo no parece correcto.',
                 tooMany: 'Demasiados mensajes por ahora. Inténtalo más tarde.',
+                captchaLabel: 'Escribe los caracteres de la imagen',
+                captchaAlt: 'Imagen con cinco caracteres deformados',
+                captchaReload: 'Otra imagen',
+                captchaRequired: 'Escribe los caracteres de la imagen.',
+                captchaFailed: 'Los caracteres no coinciden. Prueba con la imagen nueva.',
+                captchaUnavailable: 'No se ha podido cargar la imagen. Pulsa el botón ↻ para intentarlo de nuevo.',
                 failed: 'No se ha podido enviar el mensaje. Puedes escribirme a juan.ramirez.ruiz@gmail.com.',
                 coffeeTitle: 'Si te resulta útil',
                 coffee: 'Pulso es un proyecto personal que hago con mucho cariño. Si te ayuda a ti o a tu servicio, y te apetece, puedes invitarme a un café. Me haría mucha ilusión.',
@@ -166,7 +188,7 @@
         set('#story-feedback-title', t.feedbackTitle);
         set('#story-feedback', t.feedback);
         set('#story-mail', t.mail);
-        for (const [id, text] of [['#story-name-label', t.nameLabel], ['#story-email-label', t.emailLabel], ['#story-message-label', t.messageLabel], ['#story-send', t.send]]) set(id, text);
+        for (const [id, text] of [['#story-name-label', t.nameLabel], ['#story-email-label', t.emailLabel], ['#story-message-label', t.messageLabel], ['#story-send', t.send], ['#story-captcha-label', t.captchaLabel]]) set(id, text);
         document.querySelector('#story-mail').href = `mailto:juan.ramirez.ruiz@gmail.com?subject=${encodeURIComponent(`${t.brand} Feedback`)}`;
         set('#story-coffee-title', t.coffeeTitle);
         set('#story-coffee', t.coffee);
@@ -179,27 +201,60 @@
         const status = document.querySelector('#story-status');
         const showMail = () => document.querySelector('#story-mail-box').classList.remove('hidden');
         fetch('/api/public-config').then(response => response.json())
-            .then(config => config.contact ? form.classList.remove('hidden') : showMail(), showMail);
+            .then(config => {
+                if (!config.contact) return showMail();
+                form.classList.remove('hidden');
+                if (config.captcha) { captchaOn = true; document.querySelector('#story-captcha').classList.remove('hidden'); loadCaptcha(); }
+            }, showMail);
+
+        // The captcha: an image of characters that the person types. The token that comes with the image goes back with the answer, and each
+        // image can be tried once (so after an attempt, or when it fails, a new one is asked for).
+        let captchaOn = false;
+        let captchaToken = null;
+        const captchaText = document.querySelector('#story-captcha-text');
+        const captchaImage = document.querySelector('#story-captcha-image');
+        const loadCaptcha = async () => {
+            captchaToken = null;
+            captchaText.value = '';
+            captchaImage.removeAttribute('src');
+            try {
+                const response = await fetch('/api/captcha', {cache: 'no-store'});
+                if (!response.ok) throw new Error('no image');
+                const {token, image} = await response.json();
+                captchaToken = token;
+                captchaImage.alt = t.captchaAlt;
+                captchaImage.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(image);
+            } catch {
+                say(t.captchaUnavailable);
+            }
+        };
+        document.querySelector('#story-captcha-reload').title = document.querySelector('#story-captcha-reload').ariaLabel = t.captchaReload;
+        document.querySelector('#story-captcha-reload').addEventListener('click', loadCaptcha);
 
         const say = (text, ok = false) => { status.textContent = text; status.className = `text-base ${ok ? 'text-green-700' : 'text-accent'}`; };
-        const answers = {'empty-message': t.emptyMessage, 'invalid-email': t.invalidEmail, 'rate-limit': t.tooMany};
+        const answers = {'empty-message': t.emptyMessage, 'invalid-email': t.invalidEmail, 'rate-limit': t.tooMany, captcha: t.captchaFailed};
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             const send = document.querySelector('#story-send');
             const fields = Object.fromEntries(new FormData(form));
             if (!String(fields.message).trim()) { say(t.emptyMessage); return; }
+            if (captchaOn && !captchaText.value.trim()) { say(t.captchaRequired); return; }
             send.disabled = true;
             send.textContent = t.sending;
             say('');
             try {
-                const response = await fetch('/api/contact', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(fields)});
+                const response = await fetch('/api/contact', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({...fields, captcha: captchaOn ? {token: captchaToken, text: captchaText.value} : undefined})});
                 if (response.ok) {
                     form.reset();
+                    if (captchaOn) loadCaptcha();
                     say(t.thanks, true);
                 } else {
-                    say(answers[(await response.json().catch(() => ({}))).code] ?? t.failed);
+                    const {code} = await response.json().catch(() => ({}));
+                    if (captchaOn && code !== 'empty-message' && code !== 'invalid-email') loadCaptcha();      // (those two did not spend the image)
+                    say(answers[code] ?? t.failed);
                 }
             } catch {
+                if (captchaOn) loadCaptcha();
                 say(t.failed);
             } finally {
                 send.disabled = false;

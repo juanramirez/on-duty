@@ -8,6 +8,7 @@ import {createCredits} from '../lib/credits.js';
 import {createApiKeys} from '../lib/api-keys.js';
 import {createMembers} from '../lib/members.js';
 import {createContact} from '../lib/contact.js';
+import {createCaptcha} from '../lib/captcha.js';
 import {createLocalStore, createUserConfigStore} from '../lib/user-config-store.js';
 import {createMemoryApiKeysBackend, createMemoryBackend, createMemoryContactBackend, createMemoryCreditsBackend, createMemoryMembersBackend} from '../lib/stores/memory.js';
 import {AuthError} from '../lib/auth.js';
@@ -269,7 +270,7 @@ describeIfBrowser('the webapp in a browser', () => {
         it("lets the author's page send a message, in the language of the page, and offers the email when the server has no form", async () => {
             const backend = createMemoryContactBackend();
             const mails = [];
-            await open({contact: createContact({backend, mailer: {send: async mail => { mails.push(mail); }}})});
+            await open({contact: createContact({backend, captcha: createCaptcha({generate: () => 'K7M2A'}), mailer: {send: async mail => { mails.push(mail); }}})});
             await send('Page.navigate', {url: `${base}/story?lang=es`});
             await waitUntil(`document.readyState === 'complete' && !document.querySelector('#story-form').classList.contains('hidden')`, 'the form');
             expect(await evaluate(`document.querySelector('#story-send').textContent`)).toBe('Enviar');
@@ -280,10 +281,26 @@ describeIfBrowser('the webapp in a browser', () => {
             await waitUntil(`document.querySelector('#story-status').textContent === 'Escribe primero un mensaje.'`, 'the warning');
             expect(mails).toEqual([]);
 
-            // Written: it is sent, kept, emailed with the sender to answer to, and the form is cleared with a thanks
+            // Written but without the characters of the image: it asks for them, and sends nothing
+            await waitUntil(`document.querySelector('#story-captcha-image').getAttribute('src')`, 'the image');
+            expect(await evaluate(`document.querySelector('#story-captcha-label').textContent`)).toBe('Escribe los caracteres de la imagen');
             await evaluate(`document.querySelector('#story-name').value = 'Ana'; document.querySelector('#story-email').value = 'ana@example.com'; document.querySelector('#story-message').value = 'Me encanta Pulso'; document.querySelector('#story-form').requestSubmit()`);
+            await waitUntil(`document.querySelector('#story-status').textContent === 'Escribe los caracteres de la imagen.'`, 'the request for the characters');
+            expect(mails).toEqual([]);
+
+            // Wrong characters: it says so, nothing is sent and a new image comes (a wrong answer spends the image)
+            const before = await evaluate(`document.querySelector('#story-captcha-image').getAttribute('src')`);
+            await evaluate(`document.querySelector('#story-captcha-text').value = 'AAAAA'; document.querySelector('#story-form').requestSubmit()`);
+            await waitUntil(`document.querySelector('#story-status').textContent === 'Los caracteres no coinciden. Prueba con la imagen nueva.'`, 'the refusal');
+            await waitUntil(`document.querySelector('#story-captcha-image').getAttribute('src') !== ${JSON.stringify(before)}`, 'a new image');
+            expect(mails).toEqual([]);
+            expect(await evaluate(`document.querySelector('#story-message').value`)).toBe('Me encanta Pulso');       // what was written stays
+
+            // The right characters: it is sent, kept, emailed with the sender to answer to, and the form is cleared with a thanks
+            await evaluate(`document.querySelector('#story-captcha-text').value = 'k7m2a'; document.querySelector('#story-form').requestSubmit()`);
             await waitUntil(`document.querySelector('#story-status').textContent === '¡Gracias! Tu mensaje ha llegado.'`, 'the thanks');
             expect(await evaluate(`document.querySelector('#story-message').value`)).toBe('');
+            await waitUntil(`document.querySelector('#story-captcha-text').value === ''`, 'the characters to be cleared');      // each image is good once
             expect(await backend.list()).toEqual([expect.objectContaining({name: 'Ana', email: 'ana@example.com', message: 'Me encanta Pulso', emailed: true})]);
             expect(mails).toEqual([expect.objectContaining({replyTo: 'ana@example.com'})]);
 
