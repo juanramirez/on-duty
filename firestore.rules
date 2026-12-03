@@ -36,6 +36,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Messages of the contact form: written and read only by the server
+    match /contactMessages/{document} {
+      allow read, write: if false;
+    }
+
     // Anything else: nobody
     match /{document=**} {
       allow read, write: if false;

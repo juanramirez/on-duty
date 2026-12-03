@@ -250,15 +250,18 @@ describe('browser access (CORS)', () => {
 
 describe('server settings', () => {
     it('is the open local server by default, and only on this machine', () => {
-        expect(serverSettings({})).toEqual({host: '127.0.0.1', port: 3000, projectId: null, allowedOrigins: ['*'], adminUids: [], paymentsEnabled: false});
+        expect(serverSettings({})).toEqual({host: '127.0.0.1', port: 3000, projectId: null, allowedOrigins: ['*'], adminUids: [], paymentsEnabled: false, contact: null});
         expect(['true', 'TRUE', '1', 'yes', 'on'].map(value => serverSettings({PAYMENTS_ENABLED: value}).paymentsEnabled)).toEqual([true, true, true, true, true]);
+        // The contact form emails through Resend only with its three settings
+        expect(serverSettings({RESEND_API_KEY: ' re_k ', CONTACT_FROM: 'Pulse <a@b.c>', CONTACT_TO: 'me@b.c'}).contact).toEqual({apiKey: 're_k', from: 'Pulse <a@b.c>', to: 'me@b.c'});
+        expect(serverSettings({RESEND_API_KEY: 're_k', CONTACT_TO: 'me@b.c'}).contact).toBeNull();
         expect(['false', '0', 'no', 'off', '', 'banana'].map(value => serverSettings({PAYMENTS_ENABLED: value}).paymentsEnabled)).toEqual([false, false, false, false, false, false]);
         expect(() => serverSettings({HOST: '0.0.0.0'})).toThrow(/without log-in/);
     });
 
     it('requires log-in and explicit origins when it has a Firebase project, and may then listen anywhere', () => {
         expect(serverSettings({FIREBASE_PROJECT_ID: 'p', HOST: '0.0.0.0', PORT: '8080', ALLOWED_ORIGINS: 'https://a.test, https://b.test'}))
-            .toEqual({host: '0.0.0.0', port: 8080, projectId: 'p', allowedOrigins: ['https://a.test', 'https://b.test'], adminUids: [], paymentsEnabled: false});
+            .toEqual({host: '0.0.0.0', port: 8080, projectId: 'p', allowedOrigins: ['https://a.test', 'https://b.test'], adminUids: [], paymentsEnabled: false, contact: null});
         expect(serverSettings({FIREBASE_PROJECT_ID: 'p', ADMIN_UIDS: 'u1, u2'}).adminUids).toEqual(['u1', 'u2']);
         expect(serverSettings({FIREBASE_PROJECT_ID: 'p'}).allowedOrigins).toEqual([]);   // no origin is allowed until configured
     });

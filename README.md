@@ -101,6 +101,7 @@ HOST=0.0.0.0 PORT=8080 yarn api
 - Each calculation runs in its own process with the requesting user's configuration; jobs can only be read or cancelled by the user who started them.
 - `ALLOWED_ORIGINS` lists the origins allowed to call the API from a browser; no origin is allowed until it is set.
 - `PAYMENTS_ENABLED=true` (also `1`, `yes`, `on`) turns the payments on. Anything else, or unset, leaves the service completely free: no credits are kept, charged or shown (no balance, price or top-up in the webapp; `GET /api/quote` answers `enabled: false`, price 0).
+- The author's page (`/story`, also `/historia`; public, in English and Spanish) has a message form: `POST /api/contact`, no log-in, at most 5 messages per address and hour, 4000 characters, and a field no person sees to catch robots. Each message is kept in the Firestore collection `contactMessages` (closed to browsers; the sender's address is not kept) and emailed through Resend if `RESEND_API_KEY`, `CONTACT_FROM` and `CONTACT_TO` are set (see `docs/deploy.md`). Without the form (local use) the page offers the author's email.
 - While `beta = true` in `config/pricing.js`, the webapp shows the estimated price crossed out with "Free during the beta".
 
 ### Registration by invitation

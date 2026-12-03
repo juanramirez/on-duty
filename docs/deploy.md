@@ -30,6 +30,7 @@ result. (Signing in still talks to Google, as it must.)
 | `FIREBASE_PROJECT_ID` | Required. Turns on log-in (Firebase ID tokens of that project) and Firestore |
 | `ADMIN_UIDS` | Comma-separated Firebase uids of the owner (Firebase console, Authentication, Users, "User UID"). They are always members, create invitations without limit and may run several calculations at once and grant credits by hand (`POST /api/admin/grant` with `{"uid", "amount"}` and the owner's token). **Set at least one: without it nobody new can register** |
 | `PAYMENTS_ENABLED` | `true` (also `1`, `yes`, `on`) turns the payments on: credits are kept, reserved and charged, and the webapp shows prices and balance. Anything else, or unset, leaves the service completely free: no credits are kept, charged or shown. **Set it in production if credits should work** |
+| `RESEND_API_KEY`, `CONTACT_FROM`, `CONTACT_TO` | The message form of the author's page (`/story`). With the three set, each message is emailed through [Resend](https://resend.com) to `CONTACT_TO`, from `CONTACT_FROM` (an address of a domain verified in Resend, e.g. `Pulse <hola@on-duty.juan-ramirez.es>`; the sender's own address goes in `Reply-To`). Without them the messages are still kept in Firestore (`contactMessages`, closed to browsers), just not emailed, and the server warns at start |
 | `ALLOWED_ORIGINS` | Comma-separated origins allowed to call the API from a browser, e.g. `https://on-duty.juan-ramirez.es` |
 | `PORT` | Defaults to 8080 in the image |
 

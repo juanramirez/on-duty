@@ -29,6 +29,10 @@ describe('firestore.rules', () => {
         expect(block('/apiKeys/{document}')).toMatch(/allow read, write: if false;/);
     });
 
+    it('keeps the messages of the contact form away from browsers', () => {
+        expect(block('/contactMessages/{document}')).toMatch(/allow read, write: if false;/);
+    });
+
     it('denies everything else', () => {
         expect(block('/{document=**}')).toMatch(/allow read, write: if false;/);
     });

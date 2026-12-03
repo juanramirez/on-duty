@@ -7,8 +7,9 @@ import {createServer} from '../lib/server.js';
 import {createCredits} from '../lib/credits.js';
 import {createApiKeys} from '../lib/api-keys.js';
 import {createMembers} from '../lib/members.js';
+import {createContact} from '../lib/contact.js';
 import {createLocalStore, createUserConfigStore} from '../lib/user-config-store.js';
-import {createMemoryApiKeysBackend, createMemoryBackend, createMemoryCreditsBackend, createMemoryMembersBackend} from '../lib/stores/memory.js';
+import {createMemoryApiKeysBackend, createMemoryBackend, createMemoryContactBackend, createMemoryCreditsBackend, createMemoryMembersBackend} from '../lib/stores/memory.js';
 import {AuthError} from '../lib/auth.js';
 import {copyConfigDir, smallConfig} from './helpers.js';
 
@@ -262,6 +263,36 @@ describeIfBrowser('the webapp in a browser', () => {
 
             // A request for an invitation is an email to the owner
             expect(await evaluate(`document.querySelector('#gate-links a').getAttribute('href')`)).toMatch(/^mailto:.+subject=Pulse%20invitation/);
+        }, 120000);
+
+        // The author's page: a form that sends what is written to the owner's email (and keeps it), or the email itself without the form
+        it("lets the author's page send a message, in the language of the page, and offers the email when the server has no form", async () => {
+            const backend = createMemoryContactBackend();
+            const mails = [];
+            await open({contact: createContact({backend, mailer: {send: async mail => { mails.push(mail); }}})});
+            await send('Page.navigate', {url: `${base}/story?lang=es`});
+            await waitUntil(`document.readyState === 'complete' && !document.querySelector('#story-form').classList.contains('hidden')`, 'the form');
+            expect(await evaluate(`document.querySelector('#story-send').textContent`)).toBe('Enviar');
+            expect(await evaluate(`document.querySelector('#story-mail-box').classList.contains('hidden')`)).toBe(true);
+
+            // Nothing written: it says so and sends nothing
+            await evaluate(`document.querySelector('#story-form').requestSubmit()`);
+            await waitUntil(`document.querySelector('#story-status').textContent === 'Escribe primero un mensaje.'`, 'the warning');
+            expect(mails).toEqual([]);
+
+            // Written: it is sent, kept, emailed with the sender to answer to, and the form is cleared with a thanks
+            await evaluate(`document.querySelector('#story-name').value = 'Ana'; document.querySelector('#story-email').value = 'ana@example.com'; document.querySelector('#story-message').value = 'Me encanta Pulso'; document.querySelector('#story-form').requestSubmit()`);
+            await waitUntil(`document.querySelector('#story-status').textContent === '¡Gracias! Tu mensaje ha llegado.'`, 'the thanks');
+            expect(await evaluate(`document.querySelector('#story-message').value`)).toBe('');
+            expect(await backend.list()).toEqual([expect.objectContaining({name: 'Ana', email: 'ana@example.com', message: 'Me encanta Pulso', emailed: true})]);
+            expect(mails).toEqual([expect.objectContaining({replyTo: 'ana@example.com'})]);
+
+            // Without the form on the server (local use): the author's email, ready to write
+            await open();
+            await send('Page.navigate', {url: `${base}/story?lang=en`});
+            await waitUntil(`document.readyState === 'complete' && !document.querySelector('#story-mail-box').classList.contains('hidden')`, 'the email');
+            expect(await evaluate(`document.querySelector('#story-form').classList.contains('hidden')`)).toBe(true);
+            expect(await evaluate(`document.querySelector('#story-mail').getAttribute('href')`)).toMatch(/^mailto:juan\.ramirez\.ruiz@gmail\.com\?subject=Pulse%20Feedback/);
         }, 120000);
 
         // The language: ?lang= in the address (for the visit), then what the person chose in the selector, then the browser's, then English

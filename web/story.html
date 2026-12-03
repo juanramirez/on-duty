@@ -21,7 +21,29 @@
             <div id="story-why" class="mt-4 space-y-4 text-lg leading-relaxed text-slate-700"></div>
             <h2 id="story-feedback-title" class="mt-8 text-2xl font-bold"></h2>
             <p id="story-feedback" class="mt-4 text-lg leading-relaxed text-slate-700"></p>
-            <div class="mt-4">
+            <!-- The form when the server can take messages; otherwise (local use) the author's email -->
+            <form id="story-form" class="mt-4 hidden space-y-3" novalidate>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="block text-sm font-medium text-slate-700"><span id="story-name-label"></span>
+                        <input id="story-name" name="name" type="text" maxlength="80" autocomplete="name" class="mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-base text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20">
+                    </label>
+                    <label class="block text-sm font-medium text-slate-700"><span id="story-email-label"></span>
+                        <input id="story-email" name="email" type="email" maxlength="120" autocomplete="email" class="mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-base text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20">
+                    </label>
+                </div>
+                <label class="block text-sm font-medium text-slate-700"><span id="story-message-label"></span>
+                    <textarea id="story-message" name="message" rows="5" maxlength="4000" required class="mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-base text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20"></textarea>
+                </label>
+                <!-- Nobody sees this field: a robot that fills it gives itself away -->
+                <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+                    <label>Website <input id="story-website" name="website" type="text" tabindex="-1" autocomplete="off"></label>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button id="story-send" type="submit" class="flex h-11 items-center rounded-lg bg-accent px-5 text-base font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:opacity-60"></button>
+                    <p id="story-status" role="status" class="text-base"></p>
+                </div>
+            </form>
+            <div id="story-mail-box" class="mt-4 hidden">
                 <a id="story-mail" href="mailto:juan.ramirez.ruiz@gmail.com"
                    class="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-white px-5 text-base font-semibold text-ink transition hover:bg-mist focus:outline-none focus:ring-4 focus:ring-slate-300/50"></a>
             </div>
@@ -59,6 +81,16 @@
                 feedbackTitle: 'Tell me what you think',
                 feedback: 'Does something not work, is something missing, or would you just like to say hello? I read every message.',
                 mail: '✉ Write to me',
+                nameLabel: 'Your name (optional)',
+                emailLabel: 'Your email, if you want an answer (optional)',
+                messageLabel: 'Your message',
+                send: 'Send',
+                sending: 'Sending…',
+                thanks: 'Thank you! Your message has arrived.',
+                emptyMessage: 'Write a message first.',
+                invalidEmail: 'That email does not look right.',
+                tooMany: 'Too many messages for now. Try again later.',
+                failed: 'The message could not be sent. You can write to me at juan.ramirez.ruiz@gmail.com.',
                 coffeeTitle: 'If it is useful to you',
                 coffee: 'Pulse is a personal project that I make with a lot of care. If it helps you or your department, and you feel like it, you can buy me a coffee. It would make me very happy.',
                 cta: '☕ Buy me a coffee',
@@ -81,6 +113,16 @@
                 feedbackTitle: 'Dime qué te parece',
                 feedback: '¿Algo no funciona, te falta algo, o simplemente quieres saludarme? Leo todos los mensajes.',
                 mail: '✉ Escríbeme',
+                nameLabel: 'Tu nombre (opcional)',
+                emailLabel: 'Tu correo, si quieres respuesta (opcional)',
+                messageLabel: 'Tu mensaje',
+                send: 'Enviar',
+                sending: 'Enviando…',
+                thanks: '¡Gracias! Tu mensaje ha llegado.',
+                emptyMessage: 'Escribe primero un mensaje.',
+                invalidEmail: 'Ese correo no parece correcto.',
+                tooMany: 'Demasiados mensajes por ahora. Inténtalo más tarde.',
+                failed: 'No se ha podido enviar el mensaje. Puedes escribirme a juan.ramirez.ruiz@gmail.com.',
                 coffeeTitle: 'Si te resulta útil',
                 coffee: 'Pulso es un proyecto personal que hago con mucho cariño. Si te ayuda a ti o a tu servicio, y te apetece, puedes invitarme a un café. Me haría mucha ilusión.',
                 cta: '☕ Invítame a un café',
@@ -124,12 +166,46 @@
         set('#story-feedback-title', t.feedbackTitle);
         set('#story-feedback', t.feedback);
         set('#story-mail', t.mail);
+        for (const [id, text] of [['#story-name-label', t.nameLabel], ['#story-email-label', t.emailLabel], ['#story-message-label', t.messageLabel], ['#story-send', t.send]]) set(id, text);
         document.querySelector('#story-mail').href = `mailto:juan.ramirez.ruiz@gmail.com?subject=${encodeURIComponent(`${t.brand} Feedback`)}`;
         set('#story-coffee-title', t.coffeeTitle);
         set('#story-coffee', t.coffee);
         set('#story-cta', t.cta);
         set('#story-back', t.back);
         set('#story-code', t.code);
+
+        // The form if the server takes messages, the author's email if not (also if it cannot be asked)
+        const form = document.querySelector('#story-form');
+        const status = document.querySelector('#story-status');
+        const showMail = () => document.querySelector('#story-mail-box').classList.remove('hidden');
+        fetch('/api/public-config').then(response => response.json())
+            .then(config => config.contact ? form.classList.remove('hidden') : showMail(), showMail);
+
+        const say = (text, ok = false) => { status.textContent = text; status.className = `text-base ${ok ? 'text-green-700' : 'text-accent'}`; };
+        const answers = {'empty-message': t.emptyMessage, 'invalid-email': t.invalidEmail, 'rate-limit': t.tooMany};
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const send = document.querySelector('#story-send');
+            const fields = Object.fromEntries(new FormData(form));
+            if (!String(fields.message).trim()) { say(t.emptyMessage); return; }
+            send.disabled = true;
+            send.textContent = t.sending;
+            say('');
+            try {
+                const response = await fetch('/api/contact', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(fields)});
+                if (response.ok) {
+                    form.reset();
+                    say(t.thanks, true);
+                } else {
+                    say(answers[(await response.json().catch(() => ({}))).code] ?? t.failed);
+                }
+            } catch {
+                say(t.failed);
+            } finally {
+                send.disabled = false;
+                send.textContent = t.send;
+            }
+        });
         document.querySelector('#back-top').href = back;
         document.querySelector('#story-back').href = back;
     </script>
