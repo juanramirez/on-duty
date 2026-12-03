@@ -333,7 +333,7 @@ describeIfBrowser('the webapp in a browser', () => {
                 expect(await text('#feedback-label')).toBe('Feedback');
                 expect(await visit('/', 'en-US')).toMatchObject({title: english, html: 'en'});
                 expect(await visit('/', 'es-ES,es')).toMatchObject({title: spanish, html: 'es', brand: 'Pulso', docTitle: 'Pulso'});
-                expect(await text('#feedback-label')).toBe('Dime qué te parece');
+                expect(await text('#feedback-label')).toBe('Cuéntame qué te parece');
                 // lang=es in the address gives Spanish to an English browser for the visit (reloads included), taken off the address...
                 expect(await visit('/?lang=es', 'en-US')).toEqual({title: spanish, html: 'es', search: '', chosen: null, brand: 'Pulso', docTitle: 'Pulso'});
                 // (the feedback button leads to the author's page, and takes the visit's language with it; the coffee is there, not here)
