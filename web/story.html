@@ -8,8 +8,13 @@
     <link rel="stylesheet" href="/vendor/tailwind.css">
 </head>
 <body class="min-h-screen bg-mist text-ink antialiased">
+    <!-- The same background as the login screen: a blurred photo of a hospital, with a light veil -->
+    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div class="absolute -inset-8 scale-105 bg-cover bg-center blur-[6px]" style="background-image: url('/vendor/hospital.jpg')"></div>
+        <div class="absolute inset-0 bg-white/45"></div>
+    </div>
     <main class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-8 sm:px-6">
-        <a id="back-top" href="/" class="flex items-center gap-2 self-start text-sm text-slate-600 hover:text-accent">
+        <a id="back-top" href="/" class="flex items-center gap-2 self-start rounded-full bg-white/80 py-1 pl-1.5 pr-4 text-sm text-slate-600 shadow-sm backdrop-blur-sm hover:text-accent">
             <img src="/vendor/logo.svg" alt="" class="h-9 w-9">
             <span id="brand" class="text-xl font-bold text-ink">Pulse</span>
         </a>
@@ -68,7 +73,7 @@
             </div>
         </article>
 
-        <p class="mt-6 text-center text-sm text-slate-500">
+        <p class="mx-auto mt-6 w-fit rounded-full bg-white/80 px-4 py-1.5 text-center text-sm text-slate-600 shadow-sm backdrop-blur-sm">
             <a id="story-code" href="https://github.com/juanramirez/on-duty" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-accent"></a>
         </p>
     </main>

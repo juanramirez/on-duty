@@ -75,6 +75,7 @@ describe('the API needs a logged-in user', () => {
             const html = await response.text();
             expect(html).toContain('https://buymeacoffee.com/juanramirev');
             expect(html).toContain('https://github.com/juanramirez/on-duty');
+            expect(html).toContain('/vendor/hospital.jpg');            // the background of the login screen
             expect(html).not.toMatch(/<(script|link)[^>]+(src|href)="https?:/);
         }
     });
