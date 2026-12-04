@@ -10,7 +10,7 @@ const config = ({population = 1000, islands = 3, generations = 500, doctors = 10
 });
 
 describe('priceFor', () => {
-    // Regression: the prices of the table in docs/fase-2-creditos.es.md (April has 30 days). The formula moved from the page to the
+    // Regression: the prices of the table in docs/phase-2-credits.md (April has 30 days). The formula moved from the page to the
     // server and must not change by accident.
     it.each([
         ['normal (8 criteria)', {criteria: 8}, 2.55],
