@@ -1,7 +1,10 @@
 # Deploying the service
 
-Nothing here has been run against a real Google Cloud project yet: it is the checklist for doing it. The container itself has been built
-and checked locally (`docker build -t on-duty .`): without `FIREBASE_PROJECT_ID` it refuses to start, with it it asks for a token (401 on `/api/config`).
+The service runs on Fly.io (app `on-duty-service`, deployed since 2026-11-27) against the Firebase project `doctorplan-9fb88`. Cloud Run is
+the documented alternative and has not been tried. The container is checked locally (`docker build -t on-duty .`): without `FIREBASE_PROJECT_ID`
+it refuses to start, with it it asks for a token (401 on `/api/config`).
+
+To publish a new version of what is already running, see "Updating the Fly deployment" below.
 
 ## What runs where
 
@@ -30,7 +33,7 @@ result. (Signing in still talks to Google, as it must.)
 | `FIREBASE_PROJECT_ID` | Required. Turns on log-in (Firebase ID tokens of that project) and Firestore |
 | `ADMIN_UIDS` | Comma-separated Firebase uids of the owner (Firebase console, Authentication, Users, "User UID"). They are always members, create invitations without limit and may run several calculations at once and grant credits by hand (`POST /api/admin/grant` with `{"uid", "amount"}` and the owner's token). **Set at least one: without it nobody new can register** |
 | `PAYMENTS_ENABLED` | `true` (also `1`, `yes`, `on`) turns the payments on: credits are kept, reserved and charged, and the webapp shows prices and balance. Anything else, or unset, leaves the service completely free: no credits are kept, charged or shown. **Set it in production if credits should work** |
-| `RESEND_API_KEY`, `CONTACT_FROM`, `CONTACT_TO` | The message form of the author's page (`/story`). With the three set, each message is emailed through [Resend](https://resend.com) to `CONTACT_TO`, from `CONTACT_FROM` (an address of a domain verified in Resend, e.g. `Pulse <hola@on-duty.juan-ramirez.es>`; the sender's own address goes in `Reply-To`). Without them the messages are still kept in Firestore (`contactMessages`, closed to browsers), just not emailed, and the server warns at start |
+| `RESEND_API_KEY`, `CONTACT_FROM`, `CONTACT_TO` | The message form of the author's page (`/story`). With the three set, each message is emailed through [Resend](https://resend.com) to `CONTACT_TO`, from `CONTACT_FROM` (an address of a domain verified in Resend, e.g. `Pulse <hola@mail.juan-ramirez.es>`; the sender's own address goes in `Reply-To`). Without them the messages are still kept in Firestore (`contactMessages`, closed to browsers), just not emailed, and the server warns at start |
 | `CAPTCHA_SECRET` | Signs the images of the contact form's captcha (five distorted characters that the server draws and the person types; no third party is asked). Optional: without it the secret is random for each run of the server. Set it, equal, if the service runs on more than one machine, or an image given by one would be refused by another |
 | `ALLOWED_ORIGINS` | Comma-separated origins allowed to call the API from a browser, e.g. `https://on-duty.juan-ramirez.es` |
 | `PORT` | Defaults to 8080 in the image |
@@ -85,10 +88,21 @@ Steps (the Firebase ones are done in the console, by the owner of the project):
    Create them at Piensa **only for this subdomain**: the records of `juan-ramirez.es`, `www`, `hillpace` and the mail are not touched.
 6. Check from outside as in step 7 of the list above, and a log-in with a test account end to end.
 
+### Updating the Fly deployment
+
+The steps above were done once. For a new version:
+
+1. Set any new secret first (`fly secrets set NAME=value -a on-duty-service`; each call restarts the machine). Besides `GOOGLE_CREDENTIALS_JSON`,
+   the settings table lists `ADMIN_UIDS`, `CAPTCHA_SECRET`, `PAYMENTS_ENABLED` and the three Resend variables.
+   `fly secrets list -a on-duty-service` shows the names that are set (never the values).
+2. `fly deploy -a on-duty-service`.
+3. Publish `firestore.rules` **right after** the deploy, not before: the new rules only let members use their folder, and the version that was
+   running before does not know about members.
+4. Check from outside: `/` is 200, `/api/config` without a token is 401, a log-in works, and a message sent from `/story` arrives (or, without Resend, is in
+   the `contactMessages` collection).
+
 Watch the bill: one always-on machine costs a few euros per month on Fly (see their pricing page), and Fly has no hard spending cap, so look at the dashboard after the first week.
 
 ## Open points before opening it to users
 
-- Phase 2: credits, server-side cost and caps (population, generations) per job, one job at a time per user.
 - Privacy policy and legal notice.
-- A way to remove the data of a user (configuration in Firestore) on request.
