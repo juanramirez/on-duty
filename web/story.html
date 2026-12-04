@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pulse</title>
+    <link rel="icon" href="/vendor/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/vendor/tailwind.css">
+</head>
+<body class="min-h-screen bg-mist text-ink antialiased">
+    <!-- The same background as the login screen: a blurred photo of a hospital, with a light veil -->
+    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <div class="absolute -inset-8 scale-105 bg-cover bg-center blur-[6px]" style="background-image: url('/vendor/hospital.jpg')"></div>
+        <div class="absolute inset-0 bg-white/45"></div>
+    </div>
+    <main class="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-8 sm:px-6">
+        <a id="back-top" href="/" class="flex items-center gap-2 self-start rounded-full bg-white/80 py-1 pl-1.5 pr-4 text-sm text-slate-600 shadow-sm backdrop-blur-sm hover:text-accent">
+            <img src="/vendor/logo.svg" alt="" class="h-9 w-9">
+            <span id="brand" class="text-xl font-bold text-ink">Pulse</span>
+        </a>
+
+        <article class="mt-8 rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-10">
+            <h1 id="story-title" class="text-3xl font-bold text-balance"></h1>
+            <div id="story-intro" class="mt-5 space-y-4 text-lg leading-relaxed text-slate-700"></div>
+            <h2 id="story-why-title" class="mt-8 text-2xl font-bold"></h2>
+            <div id="story-why" class="mt-4 space-y-4 text-lg leading-relaxed text-slate-700"></div>
+            <h2 id="story-feedback-title" class="mt-8 text-2xl font-bold"></h2>
+            <p id="story-feedback" class="mt-4 text-lg leading-relaxed text-slate-700"></p>
+            <!-- The form when the server can take messages; otherwise (local use) the author's email -->
+            <form id="story-form" class="mt-4 hidden space-y-3" novalidate>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="block text-sm font-medium text-slate-700"><span id="story-name-label"></span>
+                        <input id="story-name" name="name" type="text" maxlength="80" autocomplete="name" class="mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-base text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20">
+                    </label>
+                    <label class="block text-sm font-medium text-slate-700"><span id="story-email-label"></span>
+                        <input id="story-email" name="email" type="email" maxlength="120" autocomplete="email" class="mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-base text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20">
+                    </label>
+                </div>
+                <label class="block text-sm font-medium text-slate-700"><span id="story-message-label"></span>
+                    <textarea id="story-message" name="message" rows="5" maxlength="4000" required class="mt-1 block w-full rounded-md border border-line bg-white px-3 py-2 text-base text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20"></textarea>
+                </label>
+                <!-- Nobody sees this field: a robot that fills it gives itself away -->
+                <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+                    <label>Website <input id="story-website" name="website" type="text" tabindex="-1" autocomplete="off"></label>
+                </div>
+                <!-- The captcha: an image of characters to type (made by this server, no third party) -->
+                <div id="story-captcha" class="hidden w-fit max-w-full space-y-1.5">
+                    <label for="story-captcha-text" id="story-captcha-label" class="block text-sm font-medium text-slate-700"></label>
+                    <div class="flex items-center gap-2">
+                        <img id="story-captcha-image" alt="" width="230" height="80" class="block h-auto max-w-full rounded-lg border border-line bg-[#f1f3f6]">
+                        <button id="story-captcha-reload" type="button" class="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-white text-xl leading-none text-slate-600 hover:bg-mist focus:outline-none focus:ring-4 focus:ring-accent/20">↻</button>
+                    </div>
+                    <input id="story-captcha-text" type="text" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                           class="block w-full max-w-[230px] rounded-md border border-line bg-white px-3 py-2 text-base uppercase tracking-[.15em] text-ink focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20">
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <button id="story-send" type="submit" class="flex h-11 items-center rounded-lg bg-accent px-5 text-base font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:opacity-60"></button>
+                    <p id="story-status" role="status" class="text-base"></p>
+                </div>
+            </form>
+            <div id="story-mail-box" class="mt-4 hidden">
+                <a id="story-mail" href="mailto:juan.ramirez.ruiz@gmail.com"
+                   class="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-white px-5 text-base font-semibold text-ink transition hover:bg-mist focus:outline-none focus:ring-4 focus:ring-slate-300/50"></a>
+            </div>
+
+            <h2 id="story-coffee-title" class="mt-8 text-2xl font-bold"></h2>
+            <p id="story-coffee" class="mt-4 text-lg leading-relaxed text-slate-700"></p>
+
+            <div class="mt-8 flex flex-wrap items-center gap-4">
+                <a id="story-cta" href="https://buymeacoffee.com/juanramirev" target="_blank" rel="noopener noreferrer"
+                   class="flex h-11 items-center rounded-lg bg-amber-400 px-5 text-base font-semibold text-amber-900 transition hover:bg-amber-300 focus:outline-none focus:ring-4 focus:ring-amber-300/50"></a>
+                <a id="story-back" href="/" class="text-base text-accent underline underline-offset-2 hover:text-red-900"></a>
+            </div>
+        </article>
+
+        <p class="mx-auto mt-6 w-fit rounded-full bg-white/80 px-4 py-1.5 text-center text-sm text-slate-600 shadow-sm backdrop-blur-sm">
+            <a id="story-code" href="https://github.com/juanramirez/on-duty" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-accent"></a>
+        </p>
+    </main>
+
+    <script>
+        const texts = {
+            en: {
+                brand: 'Pulse',
+                pageTitle: 'My story',
+                title: 'Hi, I\'m Juan',
+                intro: [
+                    'I was born in 1983 in Chiclana, in Cádiz (Spain), and I studied Computer Engineering in Granada. For almost fifteen years I made my living as a software engineer, and I loved it.',
+                    'In 2020 I had a brain tumour removed. I came through it, but with cognitive after-effects.',
+                    'I spent two years in rehabilitation, trying to recover both physically and cognitively. I tried to go back to work, both in 2022 and in 2024. In 2026 Spain\'s social security (the INSS) recognised me, with effect from 2024, as having an absolute permanent disability, which means that officially I can no longer work.',
+                    'For a while I missed creating things a lot. Today, with the help of artificial intelligence, I can do some again, this time for the pure pleasure of it.'
+                ],
+                whyTitle: 'Why Pulse',
+                why: [
+                    'My wife, Blanca, is a paediatrician, and through her I know what a puzzle it is for doctors to share out the on-call shifts: who can, who would rather not, how many each one has had, not too many in a row… It looked to me like a perfect problem for genetic algorithms, which I had studied at university and had fascinated me.',
+                    'So in early 2020 I wrote on-duty, a command-line tool that works out the shifts, a couple of months before my brain surgery. Now I have rescued it and I am giving it a web interface, so that anyone can use it without opening a terminal.'
+                ],
+                feedbackTitle: 'Tell me what you think',
+                feedback: 'Does something not work, is something missing, or would you just like to say hello? I read every message.',
+                mail: '✉ Write to me',
+                nameLabel: 'Your name (optional)',
+                emailLabel: 'Your email, if you want an answer (optional)',
+                messageLabel: 'Your message',
+                send: 'Send',
+                sending: 'Sending…',
+                thanks: 'Thank you! Your message has arrived.',
+                emptyMessage: 'Write a message first.',
+                invalidEmail: 'That email does not look right.',
+                tooMany: 'Too many messages for now. Try again later.',
+                captchaLabel: 'Type the characters in the image',
+                captchaAlt: 'Image with five distorted characters',
+                captchaReload: 'Another image',
+                captchaRequired: 'Type the characters of the image.',
+                captchaFailed: 'The characters do not match. Try the new image.',
+                captchaUnavailable: 'The image could not be loaded. Click the ↻ button to try again.',
+                failed: 'The message could not be sent. You can write to me at juan.ramirez.ruiz@gmail.com.',
+                coffeeTitle: 'If it is useful to you',
+                coffee: 'Pulse is a personal project that I make with a lot of care. If it helps you or your department, and you feel like it, you can buy me a coffee. It would make me very happy.',
+                cta: '☕ Buy me a coffee',
+                back: '← Back to Pulse',
+                code: 'The code of on-duty, on GitHub'
+            },
+            es: {
+                brand: 'Pulso',
+                pageTitle: 'Mi historia',
+                title: 'Hola, soy Juan',
+                intro: [
+                    'Nací en 1983 en Chiclana, en Cádiz, y estudié Ingeniería en Informática en Granada. Durante casi quince años me gané la vida como ingeniero de software, y me encantaba.',
+                    'En 2020 me extirparon un tumor cerebral. Salí adelante, pero con secuelas cognitivas.',
+                    'Pasé dos años en rehabilitación, intentando recuperarme tanto física como cognitivamente. Intenté volver a trabajar, tanto en 2022 como en 2024. En 2026 el INSS me reconoció, con efectos desde 2024, una incapacidad permanente absoluta, lo que significa que oficialmente no puedo trabajar.',
+                    'Durante un tiempo eché mucho de menos crear cosas. Hoy, con la ayuda de la inteligencia artificial, he vuelto a poder hacer algunas, esta vez por el puro gusto de hacerlas.'
+                ],
+                whyTitle: 'Por qué Pulso',
+                why: [
+                    'Mi mujer, Blanca, es pediatra, y gracias a ella conozco el rompecabezas que supone para los médicos repartir las guardias: quién puede, quién prefiere no hacerlas, cuántas lleva cada uno, que no se junten demasiadas seguidas… Me pareció un problema perfecto para los algoritmos genéticos, que había estudiado en la carrera y me habían fascinado.',
+                    'Así que a principios de 2020 creé on-duty, una herramienta de línea de comandos que calcula los turnos de guardia, un par de meses antes de que me operaran. Ahora la he rescatado y le estoy dando una interfaz web, para que cualquiera pueda usarla sin abrir una terminal.'
+                ],
+                feedbackTitle: 'Cuéntame qué te parece',
+                feedback: '¿Algo no funciona, te falta algo, o simplemente quieres saludarme? Leo todos los mensajes.',
+                mail: '✉ Escríbeme',
+                nameLabel: 'Tu nombre (opcional)',
+                emailLabel: 'Tu correo, si quieres respuesta (opcional)',
+                messageLabel: 'Tu mensaje',
+                send: 'Enviar',
+                sending: 'Enviando…',
+                thanks: '¡Gracias! Tu mensaje ha llegado.',
+                emptyMessage: 'Escribe primero un mensaje.',
+                invalidEmail: 'Ese correo no parece correcto.',
+                tooMany: 'Demasiados mensajes por ahora. Inténtalo más tarde.',
+                captchaLabel: 'Escribe los caracteres de la imagen',
+                captchaAlt: 'Imagen con cinco caracteres deformados',
+                captchaReload: 'Otra imagen',
+                captchaRequired: 'Escribe los caracteres de la imagen.',
+                captchaFailed: 'Los caracteres no coinciden. Prueba con la imagen nueva.',
+                captchaUnavailable: 'No se ha podido cargar la imagen. Pulsa el botón ↻ para intentarlo de nuevo.',
+                failed: 'No se ha podido enviar el mensaje. Puedes escribirme a juan.ramirez.ruiz@gmail.com.',
+                coffeeTitle: 'Si te resulta útil',
+                coffee: 'Pulso es un proyecto personal que hago con mucho cariño. Si te ayuda a ti o a tu servicio, y te apetece, puedes invitarme a un café. Me haría mucha ilusión.',
+                cta: '☕ Invítame a un café',
+                back: '← Volver a Pulso',
+                code: 'El código de on-duty, en GitHub'
+            }
+        };
+
+        // The same order as the app: ?lang= in the address, then what the person chose in the selector, then the browser's language
+        const asLanguage = (value) => value ? (String(value).toLowerCase().startsWith('es') ? 'es' : 'en') : null;
+        const stored = (storage, key) => { try { return storage.getItem(key); } catch { return null; } };
+        const linkLang = asLanguage(new URLSearchParams(location.search).get('lang'));
+        const lang = linkLang || asLanguage(stored(localStorage, 'lang')) || asLanguage(navigator.language) || 'en';
+        const t = texts[lang];
+
+        // Going back keeps a link's language for the visit
+        const back = `/${linkLang ? `?lang=${linkLang}` : ''}`;
+        // "on-duty" in a text is a link to the project
+        const repo = 'https://github.com/juanramirez/on-duty';
+        const paragraph = (text) => {
+            const p = document.createElement('p');
+            text.split('on-duty').forEach((piece, index) => {
+                if (index > 0) {
+                    const link = Object.assign(document.createElement('a'), {href: repo, target: '_blank', rel: 'noopener noreferrer', textContent: 'on-duty', className: 'text-accent underline underline-offset-2 hover:text-red-900'});
+                    p.append(link);
+                }
+                p.append(piece);
+            });
+            return p;
+        };
+        const paragraphs = (id, list) => document.querySelector(id).replaceChildren(...list.map(paragraph));
+        const set = (id, text) => { document.querySelector(id).textContent = text; };
+
+        document.documentElement.lang = lang;
+        document.title = `${t.pageTitle} · ${t.brand}`;
+        set('#brand', t.brand);
+        set('#story-title', t.title);
+        paragraphs('#story-intro', t.intro);
+        set('#story-why-title', t.whyTitle);
+        paragraphs('#story-why', t.why);
+        set('#story-feedback-title', t.feedbackTitle);
+        set('#story-feedback', t.feedback);
+        set('#story-mail', t.mail);
+        for (const [id, text] of [['#story-name-label', t.nameLabel], ['#story-email-label', t.emailLabel], ['#story-message-label', t.messageLabel], ['#story-send', t.send], ['#story-captcha-label', t.captchaLabel]]) set(id, text);
+        document.querySelector('#story-mail').href = `mailto:juan.ramirez.ruiz@gmail.com?subject=${encodeURIComponent(`${t.brand} Feedback`)}`;
+        set('#story-coffee-title', t.coffeeTitle);
+        set('#story-coffee', t.coffee);
+        set('#story-cta', t.cta);
+        set('#story-back', t.back);
+        set('#story-code', t.code);
+
+        // The form if the server takes messages, the author's email if not (also if it cannot be asked)
+        const form = document.querySelector('#story-form');
+        const status = document.querySelector('#story-status');
+        const showMail = () => document.querySelector('#story-mail-box').classList.remove('hidden');
+        fetch('/api/public-config').then(response => response.json())
+            .then(config => {
+                if (!config.contact) return showMail();
+                form.classList.remove('hidden');
+                if (config.captcha) { captchaOn = true; document.querySelector('#story-captcha').classList.remove('hidden'); loadCaptcha(); }
+            }, showMail);
+
+        // The captcha: an image of characters that the person types. The token that comes with the image goes back with the answer, and each
+        // image can be tried once (so after an attempt, or when it fails, a new one is asked for).
+        let captchaOn = false;
+        let captchaToken = null;
+        const captchaText = document.querySelector('#story-captcha-text');
+        const captchaImage = document.querySelector('#story-captcha-image');
+        const loadCaptcha = async () => {
+            captchaToken = null;
+            captchaText.value = '';
+            captchaImage.removeAttribute('src');
+            try {
+                const response = await fetch('/api/captcha', {cache: 'no-store'});
+                if (!response.ok) throw new Error('no image');
+                const {token, image} = await response.json();
+                captchaToken = token;
+                captchaImage.alt = t.captchaAlt;
+                captchaImage.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(image);
+            } catch {
+                say(t.captchaUnavailable);
+            }
+        };
+        document.querySelector('#story-captcha-reload').title = document.querySelector('#story-captcha-reload').ariaLabel = t.captchaReload;
+        document.querySelector('#story-captcha-reload').addEventListener('click', loadCaptcha);
+
+        const say = (text, ok = false) => { status.textContent = text; status.className = `text-base ${ok ? 'text-green-700' : 'text-accent'}`; };
+        const answers = {'empty-message': t.emptyMessage, 'invalid-email': t.invalidEmail, 'rate-limit': t.tooMany, captcha: t.captchaFailed};
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const send = document.querySelector('#story-send');
+            const fields = Object.fromEntries(new FormData(form));
+            if (!String(fields.message).trim()) { say(t.emptyMessage); return; }
+            if (captchaOn && !captchaText.value.trim()) { say(t.captchaRequired); return; }
+            send.disabled = true;
+            send.textContent = t.sending;
+            say('');
+            try {
+                const response = await fetch('/api/contact', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({...fields, captcha: captchaOn ? {token: captchaToken, text: captchaText.value} : undefined})});
+                if (response.ok) {
+                    form.reset();
+                    if (captchaOn) loadCaptcha();
+                    say(t.thanks, true);
+                } else {
+                    const {code} = await response.json().catch(() => ({}));
+                    if (captchaOn && code !== 'empty-message' && code !== 'invalid-email') loadCaptcha();      // (those two did not spend the image)
+                    say(answers[code] ?? t.failed);
+                }
+            } catch {
+                if (captchaOn) loadCaptcha();
+                say(t.failed);
+            } finally {
+                send.disabled = false;
+                send.textContent = t.send;
+            }
+        });
+        document.querySelector('#back-top').href = back;
+        document.querySelector('#story-back').href = back;
+    </script>
+</body>
+</html>

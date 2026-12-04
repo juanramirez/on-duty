@@ -4,6 +4,8 @@ export const mutationProbability = 0.5;
 export const mutationAggresivity = 0.5;
 export const populationSize = 1000;
 export const stopScore = 100;
+export const stagnationGenerations = 50;
+export const stagnationEpsilon = 0.0005;
 export const tournamentSelectionRatio = 0.65;
 export const islandOptions = {
     islands: 3,

@@ -3,28 +3,28 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>DoctorPlan</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        ink: '#1f2933',
-                        line: '#d8dee7',
-                        mist: '#f6f8fb',
-                        pine: '#0f766e',
-                        coral: '#c2410c'
-                    }
-                }
-            }
-        };
-    </script>
+    <title>Pulse</title>
+    <link rel="icon" href="/vendor/logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/vendor/tailwind.css">
+    <script src="/vendor/chart.umd.js"></script>
+    <script src="/vendor/firebase-app-compat.js"></script>
+    <script src="/vendor/firebase-auth-compat.js"></script>
+    <script src="/vendor/firebase-firestore-compat.js"></script>
     <style>
+        /* Behind registration the server marks the page (data-login-required) from the first byte: the app is not painted, not even for
+           an instant, while the page works out who is there; only the photo is. hideGate() lifts the mark. */
+        html[data-login-required] #app-content, html[data-login-required] header, html[data-login-required] footer { display: none; }
+        /* The landing shows only the photo and the card: no header over it */
+        body.gate-open header, body.gate-open footer { display: none; }
+        .halo { text-shadow: 0 0 14px rgba(255,255,255,.95), 0 0 4px rgba(255,255,255,.9); }
+        /* The tagline is small text over the photo: a thicker light halo, so it reads wherever the photo is dark or busy */
+        .halo-strong { text-shadow: 0 0 2px #fff, 0 0 5px #fff, 0 0 10px #fff, 0 0 18px rgba(255,255,255,.95), 0 0 30px rgba(255,255,255,.85); }
+        /* The pulse line of the landing's logo sweeps like a heart monitor: a cursor crosses it from left to right, the trace is bright
+           behind the cursor and fades with time, there is a small gap just ahead of it, and when the cursor leaves on the right the next
+           one enters on the left. The mask is two copies of the same gradient side by side, shifted by exactly one width: no seam. */
+        .logo-sweep { animation: logo-sweep 2.8s linear infinite; }
+        @keyframes logo-sweep { from { transform: translateX(0); } to { transform: translateX(64px); } }
+        @media (prefers-reduced-motion: reduce) { .logo-sweep { animation: none; } .logo-trace { mask: none; } }
         @media (min-width: 1024px) {
             .sidebar-collapsed #layout-grid { grid-template-columns: 2.25rem minmax(0, 1fr); }
             .sidebar-collapsed #layout-grid > aside { padding: 0; }
@@ -33,20 +33,53 @@
     </style>
 </head>
 <body class="min-h-screen bg-mist text-ink antialiased">
+    <!-- Shared by the logos of the landing and of the header: the mask that makes their pulse line sweep like a monitor. It lives here,
+         outside anything that gets hidden, because a browser does not draw a mask that is defined inside a display:none element. -->
+    <svg id="logo-defs" width="0" height="0" class="absolute" aria-hidden="true">
+        <defs>
+            <linearGradient id="logo-trail" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#333333"/><stop offset=".9" stop-color="#ffffff"/><stop offset=".9" stop-color="#000000"/><stop offset="1" stop-color="#000000"/>
+            </linearGradient>
+            <mask id="logo-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+                <g class="logo-sweep">
+                    <rect x="-64" y="0" width="64" height="64" fill="url(#logo-trail)"/>
+                    <rect x="0" y="0" width="64" height="64" fill="url(#logo-trail)"/>
+                </g>
+            </mask>
+        </defs>
+    </svg>
     <main class="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:px-8">
-        <header class="border-b border-line pb-5">
-            <div class="flex items-center justify-between gap-4">
+        <header class="rounded-xl border border-line bg-white/95 px-5 py-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <div class="flex items-center gap-2">
-                    <p class="text-sm font-semibold uppercase tracking-wide text-pine">DoctorPlan</p>
+                    <svg id="brand-logo" viewBox="0 0 64 64" role="img" aria-label="Pulse logo" class="h-14 w-14 shrink-0">
+                <rect x="2" y="2" width="60" height="60" rx="16" fill="#b91c1c"/>
+                <path d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
+                <path class="logo-trace" mask="url(#logo-mask)" d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+                    <!-- The name as on the landing (mixed case, bold, tight, dark), with the badge hanging off its right, smaller -->
+                    <div class="relative">
+                        <p id="brand-name" class="text-3xl font-bold tracking-tight text-ink">Pulse</p>
+                        <span id="version-badge" class="absolute left-full top-1 ml-1.5 hidden rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white"></span>
+                    </div>
                     <span id="pricing-tier-badge" class="hidden rounded-full bg-slate-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
-                    <span id="version-badge" class="hidden rounded-full bg-teal-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
                 </div>
                 <div class="flex flex-col items-end gap-2">
-                <div class="flex shrink-0 items-center gap-3">
+                <div class="ml-auto flex flex-wrap items-center justify-end gap-3">
+                    <a
+                        id="about-link"
+                        href="/story"
+                        class="flex h-10 items-center gap-1.5 rounded-md border border-line bg-white px-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"
+                    >
+                        <svg class="h-4 w-4 shrink-0 text-accent" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd"/>
+                        </svg>
+                        <span id="about-label" class="hidden sm:inline">About Pulse</span>
+                    </a>
                     <button
                         id="signin-button"
                         type="button"
-                        class="flex h-9 items-center gap-2 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20"
+                        class="flex h-9 items-center gap-2 whitespace-nowrap rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"
                     >
                         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -56,80 +89,202 @@
                         </svg>
                         <span id="label-signin">Sign in</span>
                     </button>
-                    <div id="user-menu" class="hidden flex items-center gap-2">
-                        <img id="user-avatar" class="h-8 w-8 shrink-0 rounded-full object-cover" src="" alt="">
-                        <span id="user-initials" class="hidden h-8 w-8 shrink-0 rounded-full bg-pine flex items-center justify-center text-xs font-semibold text-white"></span>
-                        <span id="user-name" class="hidden max-w-[10rem] truncate text-sm font-medium text-ink sm:block"></span>
+                    <div id="email-signin" class="relative">
+                        <button id="email-signin-toggle" type="button" class="h-9 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20" aria-expanded="false" aria-controls="email-signin-panel">
+                            <span id="label-email-signin">Email link</span>
+                        </button>
+                        <form id="email-signin-panel" class="hidden absolute right-0 top-full z-20 mt-1 w-72 rounded-md border border-line bg-white p-3 shadow-lg">
+                            <label id="label-email-input" for="email-input" class="block text-sm font-semibold text-slate-700">Your email</label>
+                            <input id="email-input" type="email" required autocomplete="email" class="mt-1 h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20">
+                            <button id="email-send" type="submit" class="mt-2 w-full rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50">Send me a link</button>
+                            <p id="email-status" class="mt-2 text-xs text-slate-600" role="status"></p>
+                        </form>
                     </div>
-                    <div class="relative">
+                    <div id="user-menu" class="hidden relative flex items-center gap-2">
+                        <span id="credits-balance" class="hidden rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold text-accent"></span>
+                        <button id="user-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="user-panel" class="flex h-10 items-center gap-2 rounded-md bg-accent py-0 pl-1.5 pr-2.5 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30">
+                            <img id="user-avatar" referrerpolicy="no-referrer" class="hidden h-7 w-7 shrink-0 rounded-full object-cover ring-2 ring-white/80" src="" alt="">
+                            <span id="user-initials" class="hidden h-7 w-7 shrink-0 rounded-full bg-white flex items-center justify-center text-xs font-bold text-accent"></span>
+                            <span id="user-name" class="hidden max-w-[10rem] truncate sm:block"></span>
+                            <svg id="user-chevron" class="h-4 w-4 shrink-0 text-white/80 transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
+                        <div id="user-panel" class="hidden absolute right-0 top-full z-20 mt-1 w-80 rounded-md border border-line bg-white p-3 shadow-lg">
+                            <!-- Signed in, the settings of the app (API, language, week) live here, and the gear is gone: one button for all -->
+                            <div id="user-settings-slot" class="mb-3 border-b border-line pb-3 empty:hidden"></div>
+                                <div id="signout-container" class="hidden grid grid-cols-[minmax(0,1fr)] gap-2">
+                                    <details id="invites-panel" class="hidden rounded-md border border-line bg-white px-3 py-2 text-sm">
+                                        <summary id="label-invites" class="cursor-pointer font-semibold text-slate-700"></summary>
+                                        <p id="invites-help" class="mt-2 text-xs text-slate-500"></p>
+                                        <p id="invites-quota" class="mt-1 text-xs font-semibold text-slate-600"></p>
+                                        <ul id="invites-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
+                                        <form id="invites-form" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
+                                            <label id="label-invites-name" for="invites-name" class="text-xs text-slate-600"></label>
+                                            <input id="invites-name" type="text" maxlength="60" required class="h-9 min-w-0 rounded-md border border-line bg-white px-2 text-sm outline-none focus:ring-4 focus:ring-accent/20">
+                                            <label id="invites-grants-wrap" class="hidden flex items-center gap-2 text-xs text-slate-600">
+                                                <span id="label-invites-grants"></span>
+                                                <input id="invites-grants" type="number" min="0" max="1000" step="1" value="0" class="h-8 w-20 rounded-md border border-line px-2 text-sm">
+                                            </label>
+                                            <p id="invites-after" class="text-xs font-semibold text-slate-600" role="status"></p>
+                                            <button id="invites-create" type="submit" class="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"></button>
+                                        </form>
+                                        <div id="invites-new" class="hidden mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+                                            <p id="invites-new-note"></p>
+                                            <code id="invites-new-value" class="mt-1 block select-all break-all font-mono text-[11px]"></code>
+                                            <button id="invites-copy" type="button" class="mt-2 rounded border border-amber-400 px-2 py-1 font-semibold hover:bg-amber-100"></button>
+                                        </div>
+                                        <div id="invites-admin" class="hidden mt-3 border-t border-line pt-2">
+                                            <p id="label-members" class="text-xs font-semibold text-slate-700"></p>
+                                            <ul id="members-list" class="mt-1 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
+                                        </div>
+                                    </details>
+                                    <details id="keys-panel" class="rounded-md border border-line bg-white px-3 py-2 text-sm">
+                                        <summary id="label-keys" class="cursor-pointer font-semibold text-slate-700">API keys</summary>
+                                        <p id="keys-help" class="mt-2 text-xs text-slate-500"></p>
+                                        <ul id="keys-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-1"></ul>
+                                        <form id="keys-form" class="mt-2 flex gap-2">
+                                            <input id="keys-name" type="text" maxlength="60" required class="h-9 min-w-0 flex-1 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-accent/30 transition focus:ring-4">
+                                            <button id="keys-create" type="submit" class="rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">Create</button>
+                                        </form>
+                                        <div id="keys-new" class="hidden mt-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+                                            <p id="keys-new-note"></p>
+                                            <code id="keys-new-value" class="mt-1 block select-all break-all font-mono text-[11px]"></code>
+                                        </div>
+                                    </details>
+                                    <button id="export-data-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">
+                                        <span id="label-export-data">Download my data</span>
+                                    </button>
+                                    <button id="delete-account-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-4 focus:ring-red-500/20">
+                                        <span id="label-delete-account">Delete my account and data</span>
+                                    </button>
+                                    <button id="signout-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-4 focus:ring-red-500/20">
+                                        <span id="label-signout">Sign out</span>
+                                    </button>
+                                </div>
+                        </div>
+                    </div>
+                    <div id="settings-menu" class="relative">
                         <button
                             id="api-toggle"
                             type="button"
-                            class="flex h-9 w-9 items-center justify-center rounded-md border border-line bg-white text-slate-400 transition hover:bg-slate-50 hover:text-slate-600 focus:outline-none focus:ring-4 focus:ring-pine/20"
+                            class="flex h-9 w-9 items-center justify-center rounded-md border border-line bg-white text-slate-400 transition hover:bg-slate-50 hover:text-slate-600 focus:outline-none focus:ring-4 focus:ring-accent/20"
                         >
                             <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M11.49 3.17c-.38-1.56-2.6-1.56-2.98 0a1.532 1.532 0 0 1-2.286.948c-1.372-.836-2.942.734-2.106 2.106.54.886.061 2.042-.947 2.287-1.561.379-1.561 2.6 0 2.978a1.532 1.532 0 0 1 .947 2.287c-.836 1.372.734 2.942 2.106 2.106a1.532 1.532 0 0 1 2.287.947c.379 1.561 2.6 1.561 2.978 0a1.533 1.533 0 0 1 2.287-.947c1.372.836 2.942-.734 2.106-2.106a1.533 1.533 0 0 1 .947-2.287c1.561-.379 1.561-2.6 0-2.978a1.532 1.532 0 0 1-.947-2.287c.836-1.372-.734-2.942-2.106-2.106a1.532 1.532 0 0 1-2.287-.947ZM10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" clip-rule="evenodd"/>
                             </svg>
                         </button>
                         <div id="api-panel" class="hidden absolute right-0 top-full z-20 mt-1 w-80 rounded-md border border-line bg-white p-3 shadow-lg">
-                            <label class="grid gap-1 text-sm font-medium text-slate-700">
-                                <span id="label-api">API</span>
-                                <input
-                                    id="api-input"
-                                    type="url"
-                                    class="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none ring-pine/30 transition focus:ring-4"
-                                    value="http://127.0.0.1:3000"
-                                >
-                            </label>
-                            <div class="mt-3 flex gap-3">
-                                <label class="grid flex-1 gap-1 text-sm font-medium text-slate-700">
-                                    <span id="label-language">Language</span>
-                                    <select id="lang-select" class="h-10 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-pine/30 transition focus:ring-4">
-                                        <option value="en">English</option>
-                                        <option value="es">Español</option>
-                                    </select>
+                            <div id="settings-controls">
+                                <label class="grid gap-1 text-sm font-medium text-slate-700">
+                                    <span id="label-api">API</span>
+                                    <input
+                                        id="api-input"
+                                        type="url"
+                                        class="h-10 rounded-md border border-line bg-white px-3 text-sm text-ink outline-none ring-accent/30 transition focus:ring-4"
+                                        value="http://127.0.0.1:3000"
+                                    >
                                 </label>
-                                <label class="grid flex-1 gap-1 text-sm font-medium text-slate-700">
-                                    <span id="label-week-start">Week starts on</span>
-                                    <select id="week-start-select" class="h-10 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-pine/30 transition focus:ring-4">
-                                        <option value="mon">Monday</option>
-                                        <option value="sun">Sunday</option>
-                                    </select>
-                                </label>
-                            </div>
-                            <div id="signout-container" class="hidden mt-3 border-t border-line pt-3">
-                                <button id="signout-button" type="button" class="w-full rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none focus:ring-4 focus:ring-red-500/20">
-                                    <span id="label-signout">Sign out</span>
-                                </button>
+                                <div class="mt-3 flex gap-3">
+                                    <label class="grid flex-1 gap-1 text-sm font-medium text-slate-700">
+                                        <span id="label-language">Language</span>
+                                        <select id="lang-select" class="h-10 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-accent/30 transition focus:ring-4">
+                                            <option value="en">English</option>
+                                            <option value="es">Español</option>
+                                        </select>
+                                    </label>
+                                    <label class="grid flex-1 gap-1 text-sm font-medium text-slate-700">
+                                        <span id="label-week-start">Week starts on</span>
+                                        <select id="week-start-select" class="h-10 rounded-md border border-line bg-white px-2 text-sm text-ink outline-none ring-accent/30 transition focus:ring-4">
+                                            <option value="mon">Monday</option>
+                                            <option value="sun">Sunday</option>
+                                        </select>
+                                    </label>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div><!-- end top controls row -->
-                <div class="flex items-center gap-2">
-                    <a
-                        href="mailto:juan.ramirez.ruiz@gmail.com?subject=DoctorPlan%20Feedback"
-                        class="flex h-7 items-center gap-1.5 rounded-md border border-line bg-white px-2.5 text-xs font-medium text-slate-500 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20"
-                    >
-                        <svg class="h-3.5 w-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                            <path d="M3 4a2 2 0 0 0-2 2v1.161l8.441 4.221a1.25 1.25 0 0 0 1.118 0L19 7.162V6a2 2 0 0 0-2-2H3Z"/>
-                            <path d="m19 8.839-7.77 3.885a2.75 2.75 0 0 1-2.46 0L1 8.839V14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.839Z"/>
-                        </svg>
-                        Feedback
-                    </a>
-                    <a
-                        href="https://buymeacoffee.com/juanramirev"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="flex h-7 items-center gap-1.5 rounded-md bg-amber-400 px-2.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-300 focus:outline-none focus:ring-4 focus:ring-amber-300/50"
-                    >☕ Buy me a coffee</a>
-                </div>
                 </div><!-- end right column -->
             </div><!-- end top row -->
-            <h1 id="page-title" class="mt-3 text-3xl font-semibold tracking-normal text-ink sm:text-4xl">On-duty schedule</h1>
+            <h1 id="page-title" class="mt-3 text-3xl font-semibold tracking-normal text-ink sm:text-4xl">On-duty schedule generator</h1>
             <p id="page-subtitle" class="mt-1.5 text-sm text-slate-500"></p>
         </header>
 
         <section id="message" class="hidden mt-4 rounded-md border px-4 py-3 text-sm"></section>
+
+        <!-- The background of the whole page: a blurred photo of a hospital, with a light veil. What is not the landing sits in white cards. -->
+        <div id="page-backdrop" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+            <div class="absolute -inset-8 scale-105 bg-cover bg-center blur-[6px]" style="background-image: url('/vendor/hospital.jpg')"></div>
+            <div class="absolute inset-0 bg-white/45"></div>
+        </div>
+
+        <!-- The landing: the photo, the mark and a card. The service is by invitation, so nothing else is shown until the person is a member -->
+        <section id="gate" class="hidden mx-auto my-auto flex w-full max-w-sm flex-col items-center py-10 text-center">
+            <!-- The same drawing as /vendor/logo.svg (a test keeps them equal), inline so that its pulse line can sweep like a monitor -->
+            <svg id="gate-logo" viewBox="0 0 64 64" role="img" aria-label="Pulse logo" class="h-24 w-24 drop-shadow-lg">
+                <rect x="2" y="2" width="60" height="60" rx="16" fill="#b91c1c"/>
+                <path d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
+                <path class="logo-trace" mask="url(#logo-mask)" d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <!-- The name is centred on its own; the badge hangs off its right side, aligned with the top of the line of text -->
+            <div class="relative mt-5">
+                <h1 id="gate-brand" class="halo text-5xl font-bold tracking-tight text-ink">Pulse</h1>
+                <span id="gate-badge" class="absolute left-full top-1.5 ml-2 hidden rounded-full bg-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-white"></span>
+            </div>
+            <p id="gate-tagline" class="halo-strong mt-3 text-balance text-lg font-semibold text-slate-900"></p>
+            <div class="mt-8 w-full rounded-xl border border-line bg-white p-6 shadow-lg">
+                <p id="gate-title" class="text-center text-sm text-slate-600"></p>
+                <form id="gate-code-form" class="mt-3 grid gap-2">
+                    <input id="gate-token" type="text" autocomplete="off" spellcheck="false" class="h-11 w-full rounded-md border border-line bg-mist px-3 text-center font-mono text-xs outline-none focus:ring-4 focus:ring-accent/20">
+                    <p id="gate-token-status" class="text-center text-xs empty:hidden" role="status"></p>
+                    <button id="gate-continue" type="submit" class="mt-2 h-11 rounded-md bg-accent px-3 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:opacity-50"></button>
+                </form>
+                <div id="gate-signin" class="mt-3 hidden grid gap-3">
+                    <button id="gate-google" type="button" class="flex items-center justify-center gap-2.5 h-11 rounded-md bg-accent px-3 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30">
+                        <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white" aria-hidden="true">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+                                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                            </svg>
+                        </span>
+                        <span id="gate-google-label"></span>
+                    </button>
+                    <form id="gate-email-form" class="grid gap-2 border-t border-line pt-3 text-left">
+                        <label id="gate-email-label" for="gate-email" class="text-center text-sm text-slate-600"></label>
+                        <input id="gate-email" type="email" required autocomplete="email" class="h-11 w-full rounded-md border border-line bg-mist px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20">
+                        <button id="gate-email-send" type="submit" class="h-11 rounded-md border border-line bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"></button>
+                        <p id="gate-email-status" class="text-center text-xs text-slate-600" role="status"></p>
+                    </form>
+                </div>
+                <p id="gate-error" class="mt-3 hidden rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert"></p>
+                <p id="gate-links" class="mt-4 text-center text-xs text-slate-600"></p>
+            </div>
+        </section>
+
+        <div id="app-content">
+
+        <!-- A link asked for a language other than the one the person had: offer to keep it in the account (only when signed in) -->
+        <section id="lang-prompt" role="region" class="hidden mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">
+            <p id="lang-prompt-text"></p>
+            <div class="flex shrink-0 gap-2">
+                <button id="lang-prompt-yes" type="button" class="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:opacity-50"></button>
+                <button id="lang-prompt-no" type="button" class="rounded-md border border-line bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"></button>
+            </div>
+        </section>
+
+        <!-- The hard constraints cannot be met: say where, and let the person go ahead anyway -->
+        <section id="infeasible-panel" class="hidden mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-900" role="alert">
+            <h2 id="infeasible-title" class="text-base font-semibold"></h2>
+            <p id="infeasible-body" class="mt-1"></p>
+            <ul id="infeasible-details" class="mt-2 list-disc space-y-1 pl-5"></ul>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button id="generate-anyway-button" type="button" class="h-10 rounded-md bg-amber-700 px-4 text-sm font-semibold text-white hover:bg-amber-800 focus:outline-none focus:ring-4 focus:ring-amber-300"></button>
+                <button id="infeasible-close-button" type="button" class="h-10 rounded-md border border-amber-400 px-4 text-sm font-medium text-amber-900 hover:bg-amber-100 focus:outline-none focus:ring-4 focus:ring-amber-300"></button>
+            </div>
+        </section>
 
         <!-- Hard constraints modal -->
         <div id="hard-constraints-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -137,10 +292,10 @@
                 <h2 id="modal-title" class="text-lg font-semibold text-ink">Constraint Violation</h2>
                 <p id="modal-message" class="mt-3 text-sm text-slate-600"></p>
                 <div class="mt-6 flex gap-3">
-                    <button id="modal-cancel-btn" type="button" class="flex-1 rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20">
+                    <button id="modal-cancel-btn" type="button" class="flex-1 rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20">
                         Stop
                     </button>
-                    <button id="modal-continue-btn" type="button" class="flex-1 rounded-md bg-pine px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-100 hover:text-pine hover:border hover:border-pine focus:outline-none focus:ring-4 focus:ring-pine/30">
+                    <button id="modal-continue-btn" type="button" class="flex-1 rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white transition hover:bg-slate-100 hover:text-accent hover:border hover:border-accent focus:outline-none focus:ring-4 focus:ring-accent/30">
                         Continue
                     </button>
                 </div>
@@ -152,7 +307,7 @@
             <div class="relative mx-4 w-full max-w-3xl rounded-lg border border-line bg-white p-6 shadow-xl">
                 <div class="flex items-center justify-between mb-4">
                     <h2 class="text-base font-semibold text-ink" id="prefs-modal-title"></h2>
-                    <button id="prefs-modal-close" type="button" class="rounded p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-pine/30">
+                    <button id="prefs-modal-close" type="button" class="rounded p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-accent/30">
                         <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                             <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/>
                         </svg>
@@ -161,8 +316,8 @@
                 <div id="prefs-modal-bar" style="position:relative;height:200px;background:#f8fafc;border:1px solid #d8dee7;border-radius:0.375rem;overflow:hidden;"></div>
                 <div id="prefs-modal-list" class="mt-4 grid gap-2 max-h-64 overflow-y-auto pr-1"></div>
                 <div class="mt-5 flex justify-end gap-3">
-                    <button id="prefs-modal-cancel" type="button" class="rounded-md border border-line bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20"></button>
-                    <button id="prefs-modal-apply" type="button" class="rounded-md bg-pine px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-100 hover:text-pine hover:border hover:border-pine focus:outline-none focus:ring-4 focus:ring-pine/30"></button>
+                    <button id="prefs-modal-cancel" type="button" class="rounded-md border border-line bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"></button>
+                    <button id="prefs-modal-apply" type="button" class="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-100 hover:text-accent hover:border hover:border-accent focus:outline-none focus:ring-4 focus:ring-accent/30"></button>
                 </div>
             </div>
         </div>
@@ -171,25 +326,30 @@
         <section id="progress-panel" class="hidden mt-4 rounded-md border border-line bg-white p-4">
             <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <p id="progress-title" class="text-sm font-semibold text-ink">Generating schedule</p>
+                    <p class="flex items-center gap-2 text-sm font-semibold text-ink">
+                        <span id="progress-spinner" class="hidden h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-slate-200 border-t-accent motion-reduce:animate-none" aria-hidden="true"></span>
+                        <span id="progress-title">Generating schedule</span>
+                    </p>
                     <p id="progress-detail" class="mt-1 text-sm text-slate-500">Preparing...</p>
+                    <p id="progress-eta" class="mt-0.5 text-xs text-slate-500" aria-live="off"></p>
+                    <p id="progress-cost" class="mt-0.5 text-xs text-slate-500" aria-live="off"></p>
                 </div>
-                <p id="progress-percent" class="text-sm font-semibold text-pine">0%</p>
+                <p id="progress-percent" class="text-sm font-semibold text-accent">0%</p>
             </div>
             <div class="mt-3 h-3 overflow-hidden rounded-full bg-slate-100">
-                <div id="progress-bar" class="h-full w-0 rounded-full bg-pine transition-all duration-300"></div>
+                <div id="progress-bar" class="h-full w-0 rounded-full bg-accent transition-all duration-300"></div>
             </div>
             <div id="eval-panel" class="hidden mt-3">
                 <p id="eval-detail" class="text-xs text-slate-500"></p>
                 <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                    <div id="eval-bar" class="h-full w-0 rounded-full bg-pine/50 transition-all duration-200"></div>
+                    <div id="eval-bar" class="h-full w-0 rounded-full bg-accent/50 transition-all duration-200"></div>
                 </div>
             </div>
         </section>
 
         <section id="layout-grid" class="grid flex-1 gap-5 py-5 lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]">
-            <aside class="flex min-w-0 border-b border-line pb-5 lg:border-b-0 lg:border-r lg:pb-0">
-                <div id="config-content" class="flex-1 min-w-0 lg:pr-5">
+            <aside class="flex min-w-0 rounded-xl border border-line bg-white/95 p-5 shadow-sm lg:self-start">
+                <div id="config-content" class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
                     <h2 id="label-configuration" class="text-base font-semibold text-ink">Configuration</h2>
                     <div class="flex items-center gap-2">
@@ -197,7 +357,7 @@
                             id="discard-config"
                             type="button"
                             disabled
-                            class="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20 disabled:cursor-not-allowed disabled:opacity-40"
+                            class="rounded-md border border-line bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             Discard
                         </button>
@@ -205,7 +365,7 @@
                             id="save-config"
                             type="button"
                             disabled
-                            class="rounded-md bg-pine px-3 py-2 text-sm font-semibold text-white transition hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-pine/30 disabled:cursor-not-allowed disabled:opacity-40"
+                            class="rounded-md bg-accent px-3 py-2 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                             Save
                         </button>
@@ -215,8 +375,8 @@
                 <div class="mt-4 grid gap-1 text-sm font-medium text-slate-700">
                     <span id="label-month">Month</span>
                     <div class="flex gap-1.5">
-                        <select id="month-select" class="h-11 flex-1 min-w-0 rounded-md border border-line bg-white px-2 text-base text-ink outline-none ring-pine/30 transition focus:ring-4"></select>
-                        <select id="year-select" class="h-11 w-24 rounded-md border border-line bg-white px-2 text-base text-ink outline-none ring-pine/30 transition focus:ring-4"></select>
+                        <select id="month-select" class="h-11 flex-1 min-w-0 rounded-md border border-line bg-white px-2 text-base text-ink outline-none ring-accent/30 transition focus:ring-4"></select>
+                        <select id="year-select" class="h-11 w-24 rounded-md border border-line bg-white px-2 text-base text-ink outline-none ring-accent/30 transition focus:ring-4"></select>
                     </div>
                 </div>
 
@@ -231,7 +391,7 @@
                         <button
                             id="add-doctor"
                             type="button"
-                            class="flex-1 rounded-md border border-line bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-pine/20"
+                            class="flex-1 rounded-md border border-line bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-accent/20"
                         >
                             Add doctor
                         </button>
@@ -257,6 +417,8 @@
                     <p id="price-estimate" class="hidden mt-3 text-sm text-slate-500">
                         <span id="label-estimated-cost">Estimated cost:</span>
                         <span id="price-value" class="ml-1 font-semibold text-ink"></span>
+                        <span id="price-cross" class="hidden font-bold text-red-600" aria-hidden="true">✕</span>
+                        <span id="price-beta" class="hidden ml-1 font-semibold text-emerald-700"></span>
                     </p>
                 </details>
 
@@ -274,7 +436,7 @@
                     <summary class="flex cursor-pointer list-none items-center justify-between text-base font-semibold text-ink">
                         <span id="label-soft-constraints">Preferences</span>
                         <div class="flex items-center gap-2">
-                            <button id="expand-prefs-btn" type="button" class="flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-ink focus:outline-none focus:ring-2 focus:ring-pine/30" onclick="event.stopPropagation()">
+                            <button id="expand-prefs-btn" type="button" class="flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-ink focus:outline-none focus:ring-2 focus:ring-accent/30" onclick="event.stopPropagation()">
                                 <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                     <path fill-rule="evenodd" d="M3.28 2.22a.75.75 0 0 0-1.06 1.06L5.44 6.5H2.75a.75.75 0 0 0 0 1.5h4.5A.75.75 0 0 0 8 7.25v-4.5a.75.75 0 0 0-1.5 0v2.69L3.28 2.22ZM13.5 2.75a.75.75 0 0 0-1.5 0v4.5c0 .414.336.75.75.75h4.5a.75.75 0 0 0 0-1.5h-2.69l3.22-3.22a.75.75 0 0 0-1.06-1.06L13.5 5.44V2.75ZM3.28 17.78 6.5 14.56v2.69a.75.75 0 0 0 1.5 0v-4.5A.75.75 0 0 0 7.25 12h-4.5a.75.75 0 0 0 0 1.5h2.69l-3.22 3.22a.75.75 0 1 0 1.06 1.06ZM13.5 14.56l3.22 3.22a.75.75 0 1 0 1.06-1.06L14.56 13.5h2.69a.75.75 0 0 0 0-1.5h-4.5a.75.75 0 0 0-.75.75v4.5a.75.75 0 0 0 1.5 0v-2.69Z" clip-rule="evenodd"/>
                                 </svg>
@@ -292,7 +454,7 @@
                     <button
                         id="generate-button"
                         type="submit"
-                        class="flex-1 h-11 rounded-md bg-pine px-5 text-sm font-semibold text-white transition hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-pine/30 disabled:cursor-not-allowed disabled:bg-slate-400"
+                        class="flex-1 h-11 rounded-md bg-accent px-5 text-sm font-semibold text-white transition hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30 disabled:cursor-not-allowed disabled:bg-slate-400"
                     >
                         Generate
                     </button>
@@ -304,6 +466,16 @@
                         Stop
                     </button>
                 </form>
+                <div id="credits-box" class="hidden mt-3 rounded-md border border-line bg-slate-50 p-3 text-sm text-slate-600">
+                    <p id="credits-cost" class="font-semibold text-ink"></p>
+                    <p id="credits-rules" class="mt-1 text-xs"></p>
+                    <details id="credits-howto" class="mt-2 text-xs">
+                        <summary id="credits-howto-title" class="cursor-pointer font-semibold text-accent"></summary>
+                        <ul id="credits-howto-list" class="mt-2 list-disc space-y-1 pl-5"></ul>
+                        <p id="credits-ledger-title" class="mt-3 font-semibold text-ink"></p>
+                        <ul id="credits-ledger" class="mt-1 space-y-1"></ul>
+                    </details>
+                </div>
                 </div><!-- end config-content -->
                 <button
                     id="sidebar-toggle"
@@ -322,6 +494,7 @@
                     <div class="rounded-md border border-line bg-white p-4">
                         <p id="label-score" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Score</p>
                         <p id="score-value" class="mt-2 text-2xl font-semibold text-ink">-</p>
+                        <p id="score-detail" class="mt-1 text-xs text-slate-500"></p>
                     </div>
                     <div class="rounded-md border border-line bg-white p-4">
                         <p id="label-mean" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Mean</p>
@@ -348,7 +521,7 @@
                     <div id="schedule-grid" class="hidden"></div>
                 </div>
 
-                <details id="history-panel" class="hidden group mt-5 border-t border-line pt-5">
+                <details id="history-panel" class="hidden group mt-5 rounded-xl border border-line bg-white/95 p-5 shadow-sm">
                     <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-ink">
                         <span id="label-history">Schedule history</span>
                         <svg class="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-90" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
@@ -359,12 +532,13 @@
                 </details>
             </section>
         </section>
+        </div><!-- end app-content -->
     </main>
 
-    <footer class="border-t border-line">
-        <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-            <p class="text-xs text-slate-400">DoctorPlan</p>
-            <p id="app-version" class="text-xs text-slate-400"></p>
+    <footer class="mx-auto mb-4 w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between rounded-xl border border-line bg-white/90 px-4 py-2 shadow-sm">
+            <p id="footer-brand" class="text-xs text-slate-500">Pulse</p>
+            <p id="app-version" class="text-xs text-slate-500"></p>
         </div>
     </footer>
 
@@ -377,8 +551,16 @@
             button: document.querySelector('#generate-button'),
             stopButton: document.querySelector('#stop-button'),
             message: document.querySelector('#message'),
+            infeasiblePanel: document.querySelector('#infeasible-panel'),
+            infeasibleTitle: document.querySelector('#infeasible-title'),
+            infeasibleBody: document.querySelector('#infeasible-body'),
+            infeasibleDetails: document.querySelector('#infeasible-details'),
+            generateAnyway: document.querySelector('#generate-anyway-button'),
+            infeasibleClose: document.querySelector('#infeasible-close-button'),
             progressPanel: document.querySelector('#progress-panel'),
             progressTitle: document.querySelector('#progress-title'),
+            progressSpinner: document.querySelector('#progress-spinner'),
+            progressEta: document.querySelector('#progress-eta'),
             progressDetail: document.querySelector('#progress-detail'),
             progressPercent: document.querySelector('#progress-percent'),
             progressBar: document.querySelector('#progress-bar'),
@@ -386,6 +568,7 @@
             evalDetail: document.querySelector('#eval-detail'),
             evalBar: document.querySelector('#eval-bar'),
             score: document.querySelector('#score-value'),
+            scoreDetail: document.querySelector('#score-detail'),
             mean: document.querySelector('#mean-value'),
             generation: document.querySelector('#generation-value'),
             chartPanel: document.querySelector('#chart-panel'),
@@ -418,21 +601,63 @@
             labelApi: document.querySelector('#label-api'),
             labelLanguage: document.querySelector('#label-language'),
             langSelect: document.querySelector('#lang-select'),
+            langPrompt: document.querySelector('#lang-prompt'),
+            langPromptYes: document.querySelector('#lang-prompt-yes'),
+            langPromptNo: document.querySelector('#lang-prompt-no'),
             weekStartSelect: document.querySelector('#week-start-select'),
             labelWeekStart: document.querySelector('#label-week-start'),
             apiToggle: document.querySelector('#api-toggle'),
             apiPanel: document.querySelector('#api-panel'),
+            userToggle: document.querySelector('#user-toggle'),
+            userPanel: document.querySelector('#user-panel'),
+            userChevron: document.querySelector('#user-chevron'),
+            settingsMenu: document.querySelector('#settings-menu'),
+            settingsControls: document.querySelector('#settings-controls'),
+            userSettingsSlot: document.querySelector('#user-settings-slot'),
             appVersion: document.querySelector('#app-version'),
             pricingTierBadge: document.querySelector('#pricing-tier-badge'),
             versionBadge: document.querySelector('#version-badge'),
             priceEstimate: document.querySelector('#price-estimate'),
             labelEstimatedCost: document.querySelector('#label-estimated-cost'),
             priceValue: document.querySelector('#price-value'),
+            priceCross: document.querySelector('#price-cross'),
+            priceBeta: document.querySelector('#price-beta'),
+            creditsBalance: document.querySelector('#credits-balance'),
+            creditsBox: document.querySelector('#credits-box'),
+            creditsCost: document.querySelector('#credits-cost'),
+            creditsRules: document.querySelector('#credits-rules'),
+            creditsHowtoTitle: document.querySelector('#credits-howto-title'),
+            creditsHowtoList: document.querySelector('#credits-howto-list'),
+            creditsLedgerTitle: document.querySelector('#credits-ledger-title'),
+            creditsLedger: document.querySelector('#credits-ledger'),
+            progressCost: document.querySelector('#progress-cost'),
             signinButton: document.querySelector('#signin-button'),
+            emailSignin: document.querySelector('#email-signin'),
+            emailToggle: document.querySelector('#email-signin-toggle'),
+            emailPanel: document.querySelector('#email-signin-panel'),
+            emailInput: document.querySelector('#email-input'),
+            emailSend: document.querySelector('#email-send'),
+            emailStatus: document.querySelector('#email-status'),
+            labelEmailSignin: document.querySelector('#label-email-signin'),
+            labelEmailInput: document.querySelector('#label-email-input'),
             userMenu: document.querySelector('#user-menu'),
             userAvatar: document.querySelector('#user-avatar'),
             userInitials: document.querySelector('#user-initials'),
             userName: document.querySelector('#user-name'),
+            keysPanel: document.querySelector('#keys-panel'),
+            labelKeys: document.querySelector('#label-keys'),
+            keysHelp: document.querySelector('#keys-help'),
+            keysList: document.querySelector('#keys-list'),
+            keysForm: document.querySelector('#keys-form'),
+            keysName: document.querySelector('#keys-name'),
+            keysCreate: document.querySelector('#keys-create'),
+            keysNew: document.querySelector('#keys-new'),
+            keysNewNote: document.querySelector('#keys-new-note'),
+            keysNewValue: document.querySelector('#keys-new-value'),
+            exportDataButton: document.querySelector('#export-data-button'),
+            deleteAccountButton: document.querySelector('#delete-account-button'),
+            labelExportData: document.querySelector('#label-export-data'),
+            labelDeleteAccount: document.querySelector('#label-delete-account'),
             signoutButton: document.querySelector('#signout-button'),
             historyPanel: document.querySelector('#history-panel'),
             historyList: document.querySelector('#history-list'),
@@ -489,24 +714,21 @@
 
         const userRef = () => db.collection('users').doc(currentUser.uid);
 
-        const saveConfigToCloud = async (config) => {
-            if (!currentUser) return;
-            await userRef().collection('config').doc('current').set(config);
-        };
+        // What the account keeps: what the person chose. The language only if they picked it in the selector, never the browser's nor
+        // the one of a link (?lang=), or an English browser would find the account speaking Spanish after one visit from a Spanish link.
+        const prefsToSave = () => ({
+            ...(localStorage.getItem('lang') ? {lang: localStorage.getItem('lang')} : {}),
+            apiEndpoint: el.api.value,
+            weekStart: localStorage.getItem('weekStart') || ''
+        });
 
-        const loadConfigFromCloud = async () => {
-            if (!currentUser) return null;
-            const snap = await userRef().collection('config').doc('current').get();
-            return snap.exists ? snap.data() : null;
-        };
+        // (an object, so that a test can put its own save in)
+        const cloudPrefs = {save: (prefs) => userRef().collection('settings').doc('prefs').set(prefs, {merge: true})};
+        let accountLang = null;      // the language the account keeps, once loaded (null: none chosen)
 
         const saveSettingsToCloud = async () => {
             if (!currentUser) return;
-            await userRef().collection('settings').doc('prefs').set({
-                lang: localStorage.getItem('lang') || navigator.language,
-                apiEndpoint: el.api.value,
-                weekStart: localStorage.getItem('weekStart') || ''
-            }, { merge: true });
+            await cloudPrefs.save(prefsToSave());
         };
 
         const loadSettingsFromCloud = async () => {
@@ -516,11 +738,13 @@
             const s = snap.data();
             if (s.apiEndpoint) el.api.value = s.apiEndpoint;
             const savedLang = s.lang?.startsWith('es') ? 'es' : s.lang ? 'en' : null;
-            const currentLang = (localStorage.getItem('lang') || navigator.language).startsWith('es') ? 'es' : 'en';
+            accountLang = savedLang;
+            const currentLang = locale.startsWith('es') ? 'es' : 'en';
             if (s.weekStart === 'mon' || s.weekStart === 'sun') {
                 localStorage.setItem('weekStart', s.weekStart);
             }
-            if (savedLang && savedLang !== currentLang) {
+            // (a link's ?lang= holds for the visit: the account's language does not take it away)
+            if (savedLang && savedLang !== currentLang && !visitLang) {
                 localStorage.setItem('lang', savedLang);
                 location.reload();
             }
@@ -534,6 +758,8 @@
                 score: payload.score ?? null,
                 mean: payload.mean ?? null,
                 generation: payload.generation ?? null,
+                hardConstraintsMet: payload.hardConstraintsMet ?? null,
+                quality: payload.quality ?? null,
                 schedule: payload.schedule
             });
             await loadHistory();
@@ -559,18 +785,63 @@
                         <span class="ml-2 text-slate-500">${t.labelScore} ${score}</span>
                         <span class="ml-2 text-xs text-slate-400">${fmt.format(date)}</span>
                     </div>
-                    <button type="button" class="load-history-btn ml-3 shrink-0 rounded px-2 py-1 text-xs font-semibold text-pine hover:bg-pine/10 focus:outline-none focus:ring-2 focus:ring-pine/30" data-doc-id="${doc.id}">
+                    <button type="button" class="load-history-btn ml-3 shrink-0 rounded px-2 py-1 text-xs font-semibold text-accent hover:bg-accent/10 focus:outline-none focus:ring-2 focus:ring-accent/30" data-doc-id="${doc.id}">
                         ${t.historyLoad}
                     </button>
                 </div>`;
             }).join('');
         };
 
-        const locale = localStorage.getItem('lang') || navigator.language;
+        // The language, in this order: ?lang=es or ?lang=en in the address (for this visit only, not as a choice: it is taken off the
+        // address and kept in the tab's session, so reloading and signing in keep it), what the person chose with the selector, the
+        // browser's, and English. So a browser in English gets English unless the person or a link says otherwise.
+        const asLanguage = (value) => /^(es|en)(-|_|$)/i.test(value || '') ? value.slice(0, 2).toLowerCase() : null;
+        const linkLang = asLanguage(new URLSearchParams(location.search).get('lang'));
+        if (new URLSearchParams(location.search).has('lang')) {
+            const rest = new URLSearchParams(location.search);
+            rest.delete('lang');
+            history.replaceState({}, '', location.pathname + (rest.toString() ? `?${rest}` : '') + location.hash);
+        }
+        if (linkLang) { try { sessionStorage.setItem('langVisit', linkLang); } catch { /* it still applies to this page load */ } }
+        const visitLang = linkLang || (() => { try { return asLanguage(sessionStorage.getItem('langVisit')); } catch { return null; } })();
+        const locale = visitLang || localStorage.getItem('lang') || navigator.language;
+        // The link asked for a language the account does not keep (even if it is the browser's own): ask whether to keep it there.
+        // Only signed in, and not again in this visit after a "not now".
+        const maybeAskLanguage = () => {
+            el.langPrompt.classList.add('hidden');
+            if (!visitLang || !currentUser) return;
+            let dismissed = null;
+            try { dismissed = sessionStorage.getItem('langPromptDismissed'); } catch { /* it will ask again */ }
+            if (visitLang === accountLang || dismissed === visitLang) return;
+            el.langPrompt.classList.remove('hidden');
+        };
+
+        el.langPromptNo.addEventListener('click', () => {
+            try { sessionStorage.setItem('langPromptDismissed', visitLang); } catch { /* it will ask again */ }
+            el.langPrompt.classList.add('hidden');
+        });
+
+        el.langPromptYes.addEventListener('click', async () => {
+            const before = localStorage.getItem('lang');
+            el.langPromptYes.disabled = true;
+            try {
+                localStorage.setItem('lang', visitLang);
+                await cloudPrefs.save({lang: visitLang});             // only the language: the rest of what the account keeps is left as it is
+                accountLang = visitLang;
+                try { sessionStorage.removeItem('langVisit'); } catch { /* nothing to remove */ }
+                el.langPrompt.classList.add('hidden');
+            } catch (err) {
+                if (before === null) localStorage.removeItem('lang'); else localStorage.setItem('lang', before);
+                showMessage({type: 'error', text: err.message});
+            } finally {
+                el.langPromptYes.disabled = false;
+            }
+        });
+
         const ui = {
             en: {
-                pageTitle: 'On-duty schedule',
-                pageSubtitleHtml: 'Automatically generates on-call rosters that satisfy hard constraints and balance soft preferences, using a <a href="https://en.wikipedia.org/wiki/Genetic_algorithm" target="_blank" rel="noopener" class="text-pine underline underline-offset-2 hover:text-teal-800">genetic algorithm</a>.',
+                pageTitle: 'On-duty schedule generator',
+                pageSubtitleHtml: 'Automatically generates on-call rosters that satisfy hard constraints and balance soft preferences, using a <a href="https://en.wikipedia.org/wiki/Genetic_algorithm" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-red-900">genetic algorithm</a>.',
                 labelMonth: 'Month',
                 generate: 'Generate',
                 generating: 'Generating...',
@@ -607,7 +878,75 @@
                 pricingTierLabels: {free: 'Free', low: 'Starter', medium: 'Pro', high: 'Enterprise'},
                 estimatedCost: 'Estimated cost:',
                 freeLabel: 'Free',
+                betaFreeLabel: 'Free during the beta',
+                brand: 'Pulse',
+                about: 'About Pulse',
+                signInRequired: 'Sign in with Google to use Pulse.',
+                gateNotRegistered: (who) => `You are signed in${who ? ` as ${who}` : ''}, but this account is not registered yet. Enter your invitation token to register.`,
+                gateTagline: 'Automatic hospital on‑call schedule generator',
+                gateEntry: 'Entry by invitation only',
+                langPromptText: 'Do you want to change your account preferences so that the interface always shows in English?',
+                langPromptYes: 'Yes, always',
+                langPromptNo: 'Not now',
+                gateTokenPlaceholder: 'Invitation code',
+                gateContinue: 'Continue',
+                gateRequest: 'Request an invitation',
+                gateHaveAccount: 'I already have an account',
+                gateHaveInvite: 'I have an invitation',
+                gateAccepted: 'Invitation accepted. Create your account with:',
+                gateLoginNote: 'Sign in with the account you registered with:',
+                gateOtherCode: 'Use another code',
+                gateRegisterButton: 'Register',
+                gateGoogle: 'Continue with Google',
+                gateEmailLabel: 'Or get a sign-in link by email',
+                gateSignout: 'Sign out',
+                inviteValid: (date) => `Valid invitation, expires ${date}.`,
+                inviteReasons: {used: 'This invitation has already been used.', expired: 'This invitation has expired.', missing: 'This invitation is not valid.'},
+                invites: 'Invitations',
+                invitesHelp: 'Each invitation is for one person, works once and expires in 14 days. Its link is shown only when it is created.',
+                invitesQuota: (remaining) => remaining === null ? 'As an administrator you can create as many as you need.' : `You can create ${remaining} more.`,
+                invitesAfter: (remaining) => remaining === null ? 'As an administrator you have no limit: creating it does not use anything up.' : `After creating it you will have ${remaining} left.`,
+                invitesNone: 'No invitations yet.',
+                inviteNote: 'Name or email',
+                inviteNoteHelp: 'Who is it for? Just a note for you, so you can tell the invitations apart: the person never sees it.',
+                inviteGrants: 'Invitations it gives them',
+                inviteCreate: 'Create invitation',
+                inviteLinkNote: 'Send this link. It is shown only once:',
+                inviteCopy: 'Copy link',
+                inviteCopied: 'Copied',
+                inviteStatus: {pending: 'pending', used: 'used', expired: 'expired'},
+                inviteRevoke: 'Revoke',
+                inviteRevokeConfirm: 'Revoke this invitation?',
+                members: 'Members and their invitations',
+                memberSave: 'Save',
+                creditsBalance: (n) => `Credits: ${n}`,
+                creditsCost: (max) => `This calculation costs at most ${max} credits.`,
+                creditsRules: 'You pay for what is calculated: if the search stops earlier (it stops improving, or you cancel) you pay less, with a minimum of 1 credit. If it fails with no result, nothing is charged.',
+                creditsHowtoTitle: 'How charging works',
+                creditsHowto: [
+                    'Each calculation reserves its maximum price and, when it ends, only what was calculated is charged: the price times the generations done over the limit you chose.',
+                    'Minimum: 1 credit per calculation that has a result.',
+                    'If the search stops by itself because it no longer improves, or you cancel it, you pay only for what was calculated. What is not used of the reserve is given back.',
+                    'If the calculation fails and there is no result at all, nothing is charged.',
+                    'During the beta the credits are a gift and cannot be bought.'
+                ],
+                creditsLedgerTitle: 'My movements',
+                creditsLedgerEmpty: 'No movements yet.',
+                ledgerGrant: (n, note) => `+${n} credits (${note})`,
+                ledgerJob: (entry, n) => entry.status === 'held' ? `${entry.month}: ${n(entry.reserved)} credits reserved, calculating` : entry.status === 'refunded' ? `${entry.month}: nothing charged (${entry.reason})` : `${entry.month}: ${n(entry.charged)} credits charged for ${Math.min(entry.generations, entry.generationLimit)} of ${entry.generationLimit} generations`,
+                creditsLive: (done, total, cost) => `${done} of ${total} generations so far: ${cost} credits would be charged if it stopped now.`,
+                stopReasons: {stagnation: 'it stopped because it no longer improved', cancelled: 'you stopped it', 'generation-limit': 'it reached the generation limit', 'stop-score': 'it reached the target score', 'time-limit': 'it reached the time limit'},
+                receiptCharged: (charged, generations, limit, why) => `${charged} credits charged: ${generations} of ${limit} generations (${why}; minimum 1).`,
+                receiptNothing: 'Nothing was charged: there was no result.',
+                errNoCredits: (price, balance) => `You do not have enough credits: this calculation needs up to ${price} and you have ${balance}.`,
+                errAlreadyRunning: 'You already have a calculation running.',
+                errBusy: 'The service is busy. Try again in a few minutes.',
+                errRateLimit: 'You have started too many calculations this hour. Try again later.',
+                errOverLimit: 'This configuration is above the limits of the service:',
                 labelScore: 'Score',
+                hardMet: 'Hard constraints met',
+                hardBroken: 'Hard constraints NOT met',
+                quality: (percent) => `Distribution quality ${percent}`,
                 labelMean: 'Mean',
                 labelGeneration: 'Generation',
                 labelSchedule: 'Schedule',
@@ -621,6 +960,13 @@
                 phaseFailed: 'Failed',
                 phaseCancelled: 'Stopped',
                 preparing: 'Preparing...',
+                etaEstimating: 'Estimating the time left...',
+                etaAlmostDone: 'Almost done',
+                etaLeft: (seconds) => seconds < 60
+                    ? `About ${Math.max(5, Math.round(seconds / 5) * 5)} s left`
+                    : seconds < 3600
+                        ? `About ${Math.ceil(seconds / 60)} min left`
+                        : `About ${Math.floor(seconds / 3600)} h ${Math.ceil((seconds % 3600) / 60)} min left`,
                 progressInitDetail: (current, total) => `${current} / ${total} individuals`,
                 progressEvolDetail: (current, total) => `Generation ${current} of ${total}`,
                 evalDetail: (current, total) => `Evaluating candidates: ${current} / ${total}`,
@@ -631,7 +977,25 @@
                 bestSoFar: 'Best so far',
                 configSaved: 'Configuration saved.',
                 signin: 'Sign in with Google',
+                emailSignin: 'Email link',
+                emailLabel: 'Your email',
+                emailSend: 'Send me a link',
+                emailSent: 'Check your email: we sent you a link to sign in.',
+                emailConfirm: 'Confirm your email to finish signing in',
                 signout: 'Sign out',
+                apiKeys: 'API keys',
+                apiKeysHelp: 'For the command line (pulse login). A key acts as you, except for managing keys, erasing the account and granting credits.',
+                apiKeyName: 'Name, e.g. my laptop',
+                apiKeyCreate: 'Create',
+                apiKeyRevoke: 'Revoke',
+                apiKeyRevokeConfirm: 'Revoke this key? Whatever uses it will stop working.',
+                apiKeysNone: 'No keys yet.',
+                apiKeyShownOnce: 'Copy it now: it is shown only once.',
+                exportData: 'Download my data',
+                deleteAccount: 'Delete my account and data',
+                deleteConfirm: 'This erases your account, your configuration and your whole history of schedules, and it cannot be undone. Continue?',
+                deleteDone: 'Your data has been erased.',
+                deleteSignInAgain: 'Your data has been erased, but to delete the account itself you have to sign in again first. Sign in and delete it once more.',
                 history: 'Schedule history',
                 historyEmpty: 'No saved schedules yet.',
                 historyLoad: 'Load',
@@ -639,8 +1003,18 @@
                 cancelPreferences: 'Cancel',
                 applyPreferences: 'Apply',
                 stoppedEarly: 'Stopped before the first schedule was evaluated.',
+                tooFewDoctors: (n) => `Saved, but with only ${n} doctors and the rule against consecutive duty days switched on, no month can meet the hard constraints: a weekend followed by a Monday needs at least three different doctors. Add a doctor or switch that rule off.`,
+                infeasibleTitle: 'The hard constraints cannot all be met',
+                infeasibleBody: (month) => `With this configuration no schedule for ${month} can meet every hard constraint. You can still calculate the closest one, but some hard constraint will be broken.`,
+                infeasibleNobody: (day) => `Nobody can be on duty on ${day}: no doctor is available that day.`,
+                infeasibleConflict: (day, available) => `Around ${day} the rules leave no way to avoid repeating a doctor on consecutive days. Doctors available: ${available}.`,
+                infeasibleOtherDays: (days) => `Days with nobody available: ${days}.`,
+                generateAnyway: 'Calculate anyway',
+                close: 'Close',
                 stoppedWithResult: (month) => `Stopped. Showing the best schedule found for ${month}.`,
                 generated: (month) => `Schedule generated for ${month}.`,
+                violationHard: 'Hard constraint broken',
+                violationSoft: 'Soft constraint not met',
                 constraints: {
                     commonNotConsecutiveWeekdays: {
                         name: 'Common consecutive weekdays',
@@ -696,7 +1070,9 @@
                 paramDescriptions: {
                     populationSize: 'Number of candidate schedules in each generation.',
                     generationLimit: 'Maximum number of generations before stopping.',
-                    stopScore: 'Score (0–100) at which evolution stops early.',
+                    stopScore: 'Score at which evolution stops early. The best possible score depends on the weights (it is their sum), so it may never be reached.',
+                    stagnationGenerations: 'Stop early when the best score has not improved by the minimum improvement in this many generations (0 turns it off). It only stops once the hard constraints are met.',
+                    stagnationEpsilon: 'Minimum improvement of the best score that counts as progress.',
                     elitism: 'Top candidates carried unchanged to the next generation.',
                     mutationProbability: 'Probability (0–1) that a candidate is mutated.',
                     mutationAggresivity: 'Number of changes a single mutation introduces.',
@@ -708,8 +1084,8 @@
                 },
             },
             es: {
-                pageTitle: 'Calendario de guardias',
-                pageSubtitleHtml: 'Genera automáticamente calendarios de guardia que cumplen las restricciones obligatorias y equilibran las preferencias configuradas, mediante un <a href="https://es.wikipedia.org/wiki/Algoritmo_gen%C3%A9tico" target="_blank" rel="noopener" class="text-pine underline underline-offset-2 hover:text-teal-800">algoritmo genético</a>.',
+                pageTitle: 'Generador de calendarios de guardias',
+                pageSubtitleHtml: 'Genera automáticamente calendarios de guardia que cumplen las restricciones obligatorias y equilibran las preferencias configuradas, mediante un <a href="https://es.wikipedia.org/wiki/Algoritmo_gen%C3%A9tico" target="_blank" rel="noopener" class="text-accent underline underline-offset-2 hover:text-red-900">algoritmo genético</a>.',
                 labelMonth: 'Mes',
                 generate: 'Generar',
                 generating: 'Generando...',
@@ -746,7 +1122,75 @@
                 pricingTierLabels: {free: 'Free', low: 'Starter', medium: 'Pro', high: 'Enterprise'},
                 estimatedCost: 'Coste estimado:',
                 freeLabel: 'Gratis',
+                betaFreeLabel: 'Gratis durante la beta',
+                brand: 'Pulso',
+                about: 'Sobre Pulso',
+                signInRequired: 'Inicia sesión con Google para usar Pulso.',
+                gateNotRegistered: (who) => `Has iniciado sesión${who ? ` como ${who}` : ''}, pero esta cuenta aún no está registrada. Escribe el token de tu invitación para registrarte.`,
+                gateTagline: 'Generador automático de calendarios de guardias hospitalarias',
+                gateEntry: 'Acceso exclusivo por invitación',
+                langPromptText: '¿Quieres cambiar las preferencias de tu cuenta para que la interfaz siempre salga en español?',
+                langPromptYes: 'Sí, siempre',
+                langPromptNo: 'Ahora no',
+                gateTokenPlaceholder: 'Código de invitación',
+                gateContinue: 'Continuar',
+                gateRequest: 'Pedir una invitación',
+                gateHaveAccount: 'Ya tengo cuenta',
+                gateHaveInvite: 'Tengo una invitación',
+                gateAccepted: 'Invitación aceptada. Crea tu cuenta con:',
+                gateLoginNote: 'Entra con la cuenta con la que te registraste:',
+                gateOtherCode: 'Usar otro código',
+                gateRegisterButton: 'Registrarme',
+                gateGoogle: 'Continuar con Google',
+                gateEmailLabel: 'O recibe un enlace de acceso por correo',
+                gateSignout: 'Cerrar sesión',
+                inviteValid: (date) => `Invitación válida, caduca el ${date}.`,
+                inviteReasons: {used: 'Esta invitación ya se ha usado.', expired: 'Esta invitación ha caducado.', missing: 'Esta invitación no es válida.'},
+                invites: 'Invitaciones',
+                invitesHelp: 'Cada invitación es para una persona, sirve una sola vez y caduca a los 14 días. Su enlace solo se muestra al crearla.',
+                invitesQuota: (remaining) => remaining === null ? 'Como administrador puedes crear todas las que necesites.' : `Puedes crear ${remaining} más.`,
+                invitesAfter: (remaining) => remaining === null ? 'Como administrador no tienes límite: crearla no gasta nada.' : `Al crearla te quedarán ${remaining}.`,
+                invitesNone: 'Aún no hay invitaciones.',
+                inviteNote: 'Nombre o correo',
+                inviteNoteHelp: '¿Para quién es? Es solo una nota para ti, para distinguir las invitaciones: la persona invitada no la ve.',
+                inviteGrants: 'Invitaciones que le da',
+                inviteCreate: 'Crear invitación',
+                inviteLinkNote: 'Envía este enlace. Solo se muestra una vez:',
+                inviteCopy: 'Copiar enlace',
+                inviteCopied: 'Copiado',
+                inviteStatus: {pending: 'pendiente', used: 'usada', expired: 'caducada'},
+                inviteRevoke: 'Revocar',
+                inviteRevokeConfirm: '¿Revocar esta invitación?',
+                members: 'Miembros y sus invitaciones',
+                memberSave: 'Guardar',
+                creditsBalance: (n) => `Créditos: ${n}`,
+                creditsCost: (max) => `Este cálculo cuesta como máximo ${max} créditos.`,
+                creditsRules: 'Pagas lo que se calcula: si la búsqueda se detiene antes (porque ya no mejora o porque la cancelas) pagas menos, con un mínimo de 1 crédito. Si falla y no hay ningún resultado, no se cobra nada.',
+                creditsHowtoTitle: 'Cómo se cobra',
+                creditsHowto: [
+                    'Cada cálculo reserva su precio máximo y, al terminar, solo se cobra lo que se ha calculado: el precio por la parte de generaciones realizadas sobre el límite que elegiste.',
+                    'Mínimo: 1 crédito por cada cálculo con resultado.',
+                    'Si la búsqueda se detiene sola porque ya no mejora, o la cancelas, pagas solo lo calculado. Lo que no se usa de la reserva se te devuelve.',
+                    'Si el cálculo falla y no hay ningún resultado, no se cobra nada.',
+                    'Durante la beta los créditos son un regalo y no se pueden comprar.'
+                ],
+                creditsLedgerTitle: 'Mis movimientos',
+                creditsLedgerEmpty: 'Todavía no hay movimientos.',
+                ledgerGrant: (n, note) => `+${n} créditos (${note})`,
+                ledgerJob: (entry, n) => entry.status === 'held' ? `${entry.month}: ${n(entry.reserved)} créditos reservados, calculando` : entry.status === 'refunded' ? `${entry.month}: no se cobró nada (${entry.reason})` : `${entry.month}: ${n(entry.charged)} créditos cobrados por ${Math.min(entry.generations, entry.generationLimit)} de ${entry.generationLimit} generaciones`,
+                creditsLive: (done, total, cost) => `Llevas ${done} de ${total} generaciones: se cobrarían ${cost} créditos si se detuviera ahora.`,
+                stopReasons: {stagnation: 'se detuvo porque ya no mejoraba', cancelled: 'la detuviste tú', 'generation-limit': 'llegó al límite de generaciones', 'stop-score': 'llegó a la puntuación objetivo', 'time-limit': 'llegó al límite de tiempo'},
+                receiptCharged: (charged, generations, limit, why) => `Se han cobrado ${charged} créditos: ${generations} de ${limit} generaciones (${why}; mínimo 1).`,
+                receiptNothing: 'No se ha cobrado nada: no hubo ningún resultado.',
+                errNoCredits: (price, balance) => `No te quedan créditos suficientes: este cálculo necesita hasta ${price} y tienes ${balance}.`,
+                errAlreadyRunning: 'Ya tienes un cálculo en marcha.',
+                errBusy: 'El servicio está ocupado. Prueba en unos minutos.',
+                errRateLimit: 'Has empezado demasiados cálculos en esta hora. Prueba más tarde.',
+                errOverLimit: 'Esta configuración supera los límites del servicio:',
                 labelScore: 'Puntuación',
+                hardMet: 'Restricciones duras cumplidas',
+                hardBroken: 'Restricciones duras NO cumplidas',
+                quality: (percent) => `Calidad del reparto ${percent}`,
                 labelMean: 'Media',
                 labelGeneration: 'Generación',
                 labelSchedule: 'Calendario',
@@ -760,6 +1204,13 @@
                 phaseFailed: 'Error',
                 phaseCancelled: 'Detenido',
                 preparing: 'Preparando...',
+                etaEstimating: 'Estimando el tiempo restante...',
+                etaAlmostDone: 'Casi listo',
+                etaLeft: (seconds) => seconds < 60
+                    ? `Quedan unos ${Math.max(5, Math.round(seconds / 5) * 5)} s`
+                    : seconds < 3600
+                        ? `Quedan unos ${Math.ceil(seconds / 60)} min`
+                        : `Quedan unas ${Math.floor(seconds / 3600)} h ${Math.ceil((seconds % 3600) / 60)} min`,
                 progressInitDetail: (current, total) => `${current} / ${total} individuos`,
                 progressEvolDetail: (current, total) => `Generación ${current} de ${total}`,
                 evalDetail: (current, total) => `Evaluando candidatos: ${current} / ${total}`,
@@ -770,7 +1221,25 @@
                 bestSoFar: 'Mejor hasta ahora',
                 configSaved: 'Configuración guardada.',
                 signin: 'Entrar con Google',
+                emailSignin: 'Enlace por correo',
+                emailLabel: 'Tu correo',
+                emailSend: 'Envíame un enlace',
+                emailSent: 'Revisa tu correo: te hemos enviado un enlace para entrar.',
+                emailConfirm: 'Confirma tu correo para terminar de entrar',
                 signout: 'Cerrar sesión',
+                apiKeys: 'Claves de API',
+                apiKeysHelp: 'Para la línea de comandos (pulse login). Una clave actúa como tú, salvo para gestionar claves, borrar la cuenta y dar créditos.',
+                apiKeyName: 'Nombre, p. ej. mi portátil',
+                apiKeyCreate: 'Crear',
+                apiKeyRevoke: 'Revocar',
+                apiKeyRevokeConfirm: '¿Revocar esta clave? Lo que la use dejará de funcionar.',
+                apiKeysNone: 'Aún no hay claves.',
+                apiKeyShownOnce: 'Cópiala ahora: solo se muestra una vez.',
+                exportData: 'Descargar mis datos',
+                deleteAccount: 'Borrar mi cuenta y mis datos',
+                deleteConfirm: 'Esto borra tu cuenta, tu configuración y todo tu historial de calendarios, y no se puede deshacer. ¿Continuar?',
+                deleteDone: 'Tus datos se han borrado.',
+                deleteSignInAgain: 'Tus datos se han borrado, pero para borrar la cuenta en sí tienes que volver a iniciar sesión. Inicia sesión y bórrala otra vez.',
                 history: 'Historial de calendarios',
                 historyEmpty: 'Aún no hay calendarios guardados.',
                 historyLoad: 'Cargar',
@@ -778,8 +1247,18 @@
                 cancelPreferences: 'Cancelar',
                 applyPreferences: 'Aplicar',
                 stoppedEarly: 'Detenido antes de evaluar el primer calendario.',
+                tooFewDoctors: (n) => `Guardado, pero con solo ${n} médicos y la regla de no hacer guardias en días seguidos activada, ningún mes puede cumplir las restricciones duras: un fin de semana seguido de un lunes necesita al menos tres médicos distintos. Añade un médico o desactiva esa regla.`,
+                infeasibleTitle: 'No se pueden cumplir todas las restricciones duras',
+                infeasibleBody: (month) => `Con esta configuración ningún calendario de ${month} puede cumplir todas las restricciones duras. Aun así puedes calcular el más cercano, pero alguna restricción dura quedará sin cumplir.`,
+                infeasibleNobody: (day) => `Nadie puede hacer guardia el ${day}: ningún médico está disponible ese día.`,
+                infeasibleConflict: (day, available) => `Alrededor del ${day} las reglas no dejan forma de evitar repetir médico en días seguidos. Médicos disponibles: ${available}.`,
+                infeasibleOtherDays: (days) => `Días sin nadie disponible: ${days}.`,
+                generateAnyway: 'Calcular de todos modos',
+                close: 'Cerrar',
                 stoppedWithResult: (month) => `Detenido. Mostrando el mejor calendario encontrado para ${month}.`,
                 generated: (month) => `Calendario generado para ${month}.`,
+                violationHard: 'Restricción obligatoria incumplida',
+                violationSoft: 'Preferencia no cumplida',
                 constraints: {
                     commonNotConsecutiveWeekdays: {
                         name: 'Días laborables consecutivos comunes',
@@ -835,7 +1314,9 @@
                 paramDescriptions: {
                     populationSize: 'Número de calendarios candidatos en cada generación.',
                     generationLimit: 'Número máximo de generaciones antes de parar.',
-                    stopScore: 'Puntuación (0–100) a la que se detiene la evolución.',
+                    stopScore: 'Puntuación a la que se detiene la evolución. La mejor posible depende de los pesos (es su suma), así que puede no alcanzarse nunca.',
+                    stagnationGenerations: 'Se detiene antes si la mejor puntuación no ha mejorado el mínimo en este número de generaciones (0 lo desactiva). Solo se detiene cuando las restricciones duras se cumplen.',
+                    stagnationEpsilon: 'Mejora mínima de la mejor puntuación que cuenta como avance.',
                     elitism: 'Mejores candidatos que pasan sin cambios a la siguiente generación.',
                     mutationProbability: 'Probabilidad (0–1) de que un candidato mute.',
                     mutationAggresivity: 'Número de cambios que introduce una mutación.',
@@ -849,7 +1330,7 @@
         };
         const t = ui[locale.startsWith('es') ? 'es' : 'en'];
 
-        document.documentElement.lang = locale;
+        document.documentElement.lang = locale.startsWith('es') ? 'es' : 'en';
         el.pageTitle.textContent = t.pageTitle;
         el.pageSubtitle.innerHTML = t.pageSubtitleHtml;
         el.labelMonth.textContent = t.labelMonth;
@@ -867,14 +1348,26 @@
         el.labelApi.textContent = t.labelApi;
         el.labelLanguage.textContent = t.labelLanguage;
         el.labelSignin.textContent = t.signin;
+        el.labelEmailSignin.textContent = t.emailSignin;
+        applyInviteTexts();
+        el.labelEmailInput.textContent = t.emailLabel;
+        el.emailSend.textContent = t.emailSend;
         el.labelSignout.textContent = t.signout;
+        el.labelKeys.textContent = t.apiKeys;
+        el.keysHelp.textContent = t.apiKeysHelp;
+        el.keysName.placeholder = t.apiKeyName;
+        el.keysName.setAttribute('aria-label', t.apiKeyName);
+        el.keysCreate.textContent = t.apiKeyCreate;
+        el.labelExportData.textContent = t.exportData;
+        el.labelDeleteAccount.textContent = t.deleteAccount;
         el.labelHistory.textContent = t.history;
         el.prefsModalTitle.textContent = t.preferencesSection;
         el.labelExpandPrefs.textContent = t.expandPreferences;
         el.langSelect.value = locale.startsWith('es') ? 'es' : 'en';
         el.apiToggle.title = t.apiToggle;
         el.langSelect.addEventListener('change', () => {
-            localStorage.setItem('lang', el.langSelect.value);
+            localStorage.setItem('lang', el.langSelect.value);       // the choice (it also ends the visit's ?lang=)
+            try { sessionStorage.removeItem('langVisit'); } catch { /* nothing to remove */ }
             location.reload();
         });
         el.labelWeekStart.textContent = t.labelWeekStart;
@@ -887,6 +1380,10 @@
             location.reload();
         });
         el.labelEstimatedCost.textContent = t.estimatedCost;
+        el.creditsRules.textContent = t.creditsRules;
+        el.creditsHowtoTitle.textContent = t.creditsHowtoTitle;
+        el.creditsHowtoList.replaceChildren(...t.creditsHowto.map(text => Object.assign(document.createElement('li'), {textContent: text})));
+        el.creditsLedgerTitle.textContent = t.creditsLedgerTitle;
         el.button.textContent = t.generate;
         el.stopButton.textContent = t.stop;
         el.discardConfig.textContent = t.discard;
@@ -924,7 +1421,7 @@
         const getSelectedMonth = () => `${el.yearSelect.value}-${el.monthSelect.value}`;
 
         const colors = [
-            'border-l-pine',
+            'border-l-teal-700',
             'border-l-coral',
             'border-l-sky-600',
             'border-l-amber-600',
@@ -942,6 +1439,8 @@
             'populationSize',
             'generationLimit',
             'stopScore',
+            'stagnationGenerations',
+            'stagnationEpsilon',
             'elitism',
             'mutationProbability',
             'mutationAggresivity',
@@ -997,8 +1496,8 @@
                         ${dates.map(dateChipHtml).join('')}
                     </div>
                     <div class="flex gap-1.5">
-                        <input type="date" class="date-input h-9 flex-1 min-w-0 rounded-md border border-line px-2 text-sm outline-none focus:ring-4 focus:ring-pine/20" min="${min}" max="${max}">
-                        <button type="button" class="add-date flex h-9 w-9 items-center justify-center rounded-md bg-pine text-white text-xl font-bold hover:bg-teal-800 focus:outline-none focus:ring-4 focus:ring-pine/30">+</button>
+                        <input type="date" class="date-input h-9 flex-1 min-w-0 rounded-md border border-line px-2 text-sm outline-none focus:ring-4 focus:ring-accent/20" min="${min}" max="${max}">
+                        <button type="button" class="add-date flex h-9 w-9 items-center justify-center rounded-md bg-accent text-white text-xl font-bold hover:bg-red-900 focus:outline-none focus:ring-4 focus:ring-accent/30">+</button>
                     </div>
                 </div>
             </div>`;
@@ -1011,7 +1510,34 @@
             el.stopButton.textContent = t.stop;
         };
 
+        // Time left. From the first evaluations, the pace of evaluating the population gives the length of one generation; once there are
+        // generations behind, their real pace is used instead (the calculation may end sooner if it reaches the stop score)
+        let evolveSample = null;
+
+        const timeLeftText = (progress, phase) => {
+            const now = Date.now();
+            // The start of the evolution: the first progress seen (the initial population takes a fraction of a second, the first evaluations are reported at 10% steps)
+            if (!evolveSample && (phase === 'initializing' || phase === 'evolving')) evolveSample = {time: now, generation: 0};
+            if (phase === 'initializing') return t.etaEstimating;
+            if (phase !== 'evolving') return '';
+            const done = progress.current - evolveSample.generation;
+            const left = progress.total - progress.current;
+            let seconds = null;
+            if (done >= 2 && now - evolveSample.time >= 1500) {
+                seconds = (left * (now - evolveSample.time) / done) / 1000;
+            } else if (done < 1 && progress.evalCurrent > 0 && progress.evalCurrent / progress.evalTotal >= 0.1) {
+                const generationSeconds = (now - evolveSample.time) / 1000 * progress.evalTotal / progress.evalCurrent;
+                seconds = generationSeconds * left - (now - evolveSample.time) / 1000;
+            }
+            if (seconds === null) return t.etaEstimating;
+            return seconds < 3 ? t.etaAlmostDone : t.etaLeft(seconds);
+        };
+
         const resetProgress = () => {
+            evolveSample = null;
+            el.progressSpinner.classList.add('hidden');
+            el.progressEta.textContent = '';
+            el.progressCost.textContent = '';
             el.progressPanel.classList.add('hidden');
             el.progressTitle.textContent = t.phaseDefault;
             el.progressDetail.textContent = t.preparing;
@@ -1033,7 +1559,7 @@
                         {
                             label: t.chartBest,
                             data: [],
-                            borderColor: '#0f766e',
+                            borderColor: '#b91c1c',
                             borderWidth: 2,
                             pointRadius: 0,
                             tension: 0.2
@@ -1092,6 +1618,13 @@
 
             el.progressPanel.classList.remove('hidden');
             el.progressTitle.textContent = phaseLabel;
+            el.progressSpinner.classList.toggle('hidden', phase !== 'initializing' && phase !== 'evolving');
+            el.progressEta.textContent = timeLeftText(progress, phase);
+            // What would be charged if it stopped now: the price in proportion to the generations done, at least 1 and at most the reserve
+            const showsCost = job.price > 0 && phase === 'evolving' && progress.total > 0;
+            el.progressCost.textContent = showsCost
+                ? t.creditsLive(progress.current || 0, progress.total, credits(Math.min(job.price, Math.max(1, Math.round(job.price * Math.min(1, (progress.current || 0) / progress.total) * 100) / 100))))
+                : '';
             if (phase === 'initializing') {
                 el.progressDetail.textContent = t.progressInitDetail(progress.current || 0, progress.total || 0);
                 el.evalPanel.classList.add('hidden');
@@ -1111,7 +1644,7 @@
             el.progressBar.style.width = `${percent}%`;
 
             if (typeof progress.bestScore === 'number') {
-                el.score.textContent = progress.bestScore.toFixed(2);
+                el.score.textContent = progress.bestScore.toFixed(4);
             }
             if (typeof progress.mean === 'number') {
                 el.mean.textContent = progress.mean.toFixed(2);
@@ -1133,7 +1666,9 @@
 
             const style = type === 'error'
                 ? 'border-red-200 bg-red-50 text-red-800'
-                : 'border-teal-200 bg-teal-50 text-teal-800';
+                : type === 'warning'
+                    ? 'border-amber-300 bg-amber-50 text-amber-900'
+                    : 'border-teal-200 bg-teal-50 text-teal-800';
 
             el.message.className = `mt-4 rounded-md border px-4 py-3 text-sm ${style}`;
             el.message.textContent = text;
@@ -1141,15 +1676,19 @@
 
         const request = async (path, options = {}) => {
             const apiBase = el.api.value.replace(/\/$/, '');
+            // The server needs to know who is asking: the configuration is the user's own (it lives on the server, not in this page)
+            const token = currentUser ? await currentUser.getIdToken() : null;
             const response = await fetch(`${apiBase}${path}`, {
-                headers: {'content-type': 'application/json'},
+                headers: {'content-type': 'application/json', ...(token ? {authorization: `Bearer ${token}`} : {})},
                 ...options
             });
             const payload = await response.json().catch(() => ({}));
 
+            if (response.status === 401) throw new Error(t.signInRequired);
+
             if (!response.ok) {
                 const details = Array.isArray(payload.details) ? ` ${payload.details.join(' ')}` : '';
-                throw new Error(`${payload.error || 'Request failed'}.${details}`);
+                throw Object.assign(new Error(`${payload.error || 'Request failed'}.${details}`), {status: response.status, payload});
             }
 
             return payload;
@@ -1232,15 +1771,15 @@
                         <div class="grid min-w-0 grid-cols-1 gap-3">
                             <label class="grid gap-1 text-sm font-medium text-slate-700">
                                 ${t.fieldId}
-                                <input class="doctor-id h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" value="${escapeHtml(doctor.id)}">
+                                <input class="doctor-id h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" value="${escapeHtml(doctor.id)}">
                             </label>
                             <label class="grid gap-1 text-sm font-medium text-slate-700">
                                 ${t.fieldName}
-                                <input class="doctor-name h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" value="${escapeHtml(doctor.name)}">
+                                <input class="doctor-name h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" value="${escapeHtml(doctor.name)}">
                             </label>
                             <label class="grid gap-1 text-sm font-medium text-slate-700">
                                 ${t.fieldBackToBack}
-                                <input class="doctor-tolerance h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" type="number" step="0.01" min="0" max="1" value="${doctor.backToBackTolerance ?? ''}">
+                                <input class="doctor-tolerance h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" type="number" step="0.01" min="0" max="1" value="${doctor.backToBackTolerance ?? ''}">
                             </label>
                         </div>
 
@@ -1250,7 +1789,7 @@
                                 <div class="mt-2 grid grid-cols-2 gap-2">
                                     ${weekdays.map(weekday => `
                                         <label class="flex items-center gap-2 text-sm text-slate-700">
-                                            <input class="doctor-weekday rounded border-line text-pine focus:ring-pine/30" type="checkbox" value="${weekday}" ${doctor.notAvailableWeekdays?.includes(weekday) ? 'checked' : ''}>
+                                            <input class="doctor-weekday rounded border-line text-accent focus:ring-accent/30" type="checkbox" value="${weekday}" ${doctor.notAvailableWeekdays?.includes(weekday) ? 'checked' : ''}>
                                             ${weekday}
                                         </label>
                                     `).join('')}
@@ -1263,7 +1802,7 @@
 
                             <label class="grid gap-1 text-sm font-medium text-slate-700">
                                 <span class="flex items-center gap-1">${t.fieldDutyOffset}${infoIcon(t.fieldDutyOffsetDesc)}</span>
-                                <input class="doctor-offset h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" type="number" step="0.1" placeholder="${t.fieldDutyOffset}" value="${configState.offsets?.[doctor.id] ?? ''}">
+                                <input class="doctor-offset h-10 min-w-0 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" type="number" step="0.1" placeholder="${t.fieldDutyOffset}" value="${configState.offsets?.[doctor.id] ?? ''}">
                             </label>
                         </div>
                     </div>
@@ -1276,7 +1815,7 @@
                 return `
                     <label class="grid gap-1 text-sm font-medium text-slate-700">
                         <span class="flex items-center gap-1">${name}${infoIcon(t.paramDescriptions?.[name])}</span>
-                        <input class="algorithm-field h-10 rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" data-name="${name}" type="number" step="0.001" value="${value ?? ''}">
+                        <input class="algorithm-field h-10 rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" data-name="${name}" type="number" step="any" value="${value ?? ''}">
                     </label>
                 `;
             }).join('');
@@ -1289,7 +1828,7 @@
             };
 
             const moveBtn = (cls, label, key) =>
-                `<button type="button" class="${cls} text-xs text-slate-400 hover:text-pine whitespace-nowrap px-1" data-name="${key}">${label}</button>`;
+                `<button type="button" class="${cls} text-xs text-slate-400 hover:text-accent whitespace-nowrap px-1" data-name="${key}">${label}</button>`;
 
             el.hardConstraintsList.innerHTML = [...HARD_CONSTRAINTS]
                 .map(key => {
@@ -1313,7 +1852,7 @@
                         <span>${constraintLabel(key)}</span>
                         ${moveBtn('move-to-hard-btn', '→ Restricciones', key)}
                         <div class="flex items-center gap-1">
-                            <input class="weight-field h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-pine/20" data-name="${key}" type="number" min="0" max="100" step="1" value="${pct}">
+                            <input class="weight-field h-10 w-full rounded-md border border-line px-3 text-sm outline-none focus:ring-4 focus:ring-accent/20" data-name="${key}" type="number" min="0" max="100" step="1" value="${pct}">
                             <span class="shrink-0 text-slate-500">%</span>
                         </div>
                     </div>`;
@@ -1321,7 +1860,7 @@
 
             const tierLabel = t.pricingTierLabels[configState.pricingTier] ?? configState.pricingTier;
             el.pricingTierBadge.textContent = tierLabel ?? '';
-            el.pricingTierBadge.classList.toggle('hidden', !tierLabel);
+            el.pricingTierBadge.classList.toggle('hidden', !tierLabel || configState.beta === true || configState.payments === false);
             if (configState.version) {
                 const major = parseInt(configState.version, 10);
                 const versionLabel = major >= 1 ? `v${configState.version}` : 'beta';
@@ -1341,10 +1880,21 @@
             renderConfig();
         };
 
+        let lastBilling = null;       // what the last calculation was charged, for the receipt
+
         const waitForJob = async (jobId) => {
+            let waitedForBilling = 0;
+            lastBilling = null;
             while (true) {
                 const job = await request(`/api/schedule-jobs/${jobId}`);
                 renderProgress(job);
+
+                // The calculation has ended but its credits may still be settling: the receipt needs them
+                if (job.status !== 'running' && job.price > 0 && !job.billing && waitedForBilling++ < 10) {
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    continue;
+                }
+                lastBilling = job.billing ?? null;
 
                 if (job.latestResult) {
                     renderSchedule(job.latestResult, true);
@@ -1527,11 +2077,21 @@
             return colors[Math.max(0, ids.indexOf(doctorId)) % colors.length];
         };
 
+        // What the score alone does not say: are the hard constraints met and, if so, how good is the distribution (older saved results have neither)
+        const scoreDetailText = (payload) => {
+            if (typeof payload.hardConstraintsMet !== 'boolean') return '';
+            if (!payload.hardConstraintsMet) return t.hardBroken;
+            const percent = typeof payload.quality === 'number' ? ` · ${t.quality(new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 1}).format(payload.quality))}` : '';
+            return t.hardMet + percent;
+        };
+
         const renderSchedule = (payload, provisional = false) => {
             el.labelSchedule.textContent = provisional ? t.bestSoFar : t.labelSchedule;
             const schedule = payload.schedule || [];
 
-            el.score.textContent = payload.score === null ? '-' : Number(payload.score).toFixed(2);
+            // Four decimals: the soft criteria move the score in the third and fourth, and at two they look stuck
+            el.score.textContent = payload.score === null ? '-' : Number(payload.score).toFixed(4);
+            el.scoreDetail.textContent = scoreDetailText(payload);
             el.mean.textContent = payload.mean === null ? '-' : Number(payload.mean).toFixed(2);
             if (!provisional) el.generation.textContent = payload.generation ?? '-';
             el.scheduleCount.textContent = t.duties(schedule.length);
@@ -1575,7 +2135,7 @@
 
             const doctorIds = [...new Set(schedule.map(item => item.doctor.id))];
             const badgeColors = [
-                'bg-pine text-white',
+                'bg-teal-700 text-white',
                 'bg-coral text-white',
                 'bg-sky-600 text-white',
                 'bg-amber-600 text-white',
@@ -1588,10 +2148,22 @@
                 `<div class="py-1.5 text-center text-xs font-semibold uppercase tracking-wide text-slate-400 border-b border-line">${escapeHtml(name)}</div>`
             ).join('');
 
+            // Red ring if the duty breaks a hard constraint, yellow if only soft ones (older saved schedules carry no violations)
+            const violationText = ({key, hard}) => {
+                const info = (hard ? t.constraints : t.preferences)?.[key];
+                return `${hard ? t.violationHard : t.violationSoft}: ${info?.name || key}. ${info?.description || ''}`.trim();
+            };
+            const dutyBadge = (duty) => {
+                const violations = [...(duty.violations || [])].sort((a, b) => b.hard - a.hard);
+                if (violations.length === 0) return `<div class="mt-1 rounded px-1.5 py-0.5 text-xs font-medium leading-snug truncate ${badgeColor(duty.doctor.id)}">${escapeHtml(duty.doctor.name)}</div>`;
+                const tone = violations[0].hard ? 'hard' : 'soft';
+                const ring = tone === 'hard' ? 'ring-red-600' : 'ring-amber-400';
+                const tooltip = violations.map(violationText).join('\n');
+                return `<div data-tooltip="${escapeHtml(tooltip)}" data-tooltip-tone="${tone}" class="mt-1 cursor-help rounded px-1.5 py-0.5 text-xs font-medium leading-snug truncate ring-2 ring-offset-1 ${ring} ${badgeColor(duty.doctor.id)}">${escapeHtml(duty.doctor.name)}</div>`;
+            };
+
             const cellsHtml = cells.map(cell => {
-                const dutyHtml = cell.duty
-                    ? `<div class="mt-1 rounded px-1.5 py-0.5 text-xs font-medium leading-snug truncate ${badgeColor(cell.duty.doctor.id)}">${escapeHtml(cell.duty.doctor.name)}</div>`
-                    : '';
+                const dutyHtml = cell.duty ? dutyBadge(cell.duty) : '';
                 return `<div class="min-h-[4.5rem] border-b border-r border-line p-1.5${cell.isCurrentMonth ? '' : ' bg-mist'}">
                     <span class="text-xs ${cell.isCurrentMonth ? 'text-slate-500' : 'text-slate-300'}">${cell.day}</span>
                     ${dutyHtml}
@@ -1601,17 +2173,52 @@
             el.scheduleGrid.innerHTML = `<div class="grid grid-cols-7 border-t border-l border-line rounded-md overflow-hidden">${headerHtml}${cellsHtml}</div>`;
         };
 
-        el.form.addEventListener('submit', async (event) => {
-            event.preventDefault();
+        // Says where the hard constraints cannot be met (the server found out before calculating anything)
+        const showInfeasible = (feasibility, month) => {
+            const doctorName = (id) => configState?.doctors?.find(doctor => doctor.id === id)?.name || id;
+            const dayFmt = new Intl.DateTimeFormat(locale, {weekday: 'long', day: 'numeric', month: 'long'});
+            const shortFmt = new Intl.DateTimeFormat(locale, {weekday: 'short', day: 'numeric', month: 'short'});
+            const asDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+            const failure = feasibility.firstFailure;
+
+            el.infeasibleTitle.textContent = t.infeasibleTitle;
+            const [year, monthNumber] = month.split('-').map(Number);
+            el.infeasibleBody.textContent = t.infeasibleBody(new Intl.DateTimeFormat(locale, {month: 'long', year: 'numeric'}).format(new Date(year, monthNumber - 1, 1)));
+            const details = [];
+            if (failure.kind === 'nobody-available') {
+                details.push(t.infeasibleNobody(dayFmt.format(asDate(failure.date))));
+            } else {
+                const available = feasibility.days
+                    .map(day => `${shortFmt.format(asDate(day.date))}: ${day.available.map(doctorName).join(', ') || '-'}`).join('; ');
+                details.push(t.infeasibleConflict(dayFmt.format(asDate(failure.date)), available));
+            }
+            const others = (feasibility.emptyDays || []).filter(day => day.date !== failure.date);
+            if (others.length > 0) details.push(t.infeasibleOtherDays(others.map(day => shortFmt.format(asDate(day.date))).join(', ')));
+            el.infeasibleDetails.replaceChildren(...details.map(text => Object.assign(document.createElement('li'), {textContent: text})));
+            el.generateAnyway.textContent = t.generateAnyway;
+            el.infeasibleClose.textContent = t.close;
+            el.infeasiblePanel.classList.remove('hidden');
+        };
+
+        // One line saying what was charged and why (nothing, when credits are off)
+        const receiptText = () => {
+            if (!lastBilling) return '';
+            if (lastBilling.charged === 0) return ` ${t.receiptNothing}`;
+            const why = t.stopReasons[lastBilling.reason] ?? lastBilling.reason;
+            return ` ${t.receiptCharged(credits(lastBilling.charged), Math.min(lastBilling.generations, lastBilling.generationLimit), lastBilling.generationLimit, why)}`;
+        };
+
+        const runSchedule = async ({allowInfeasible = false} = {}) => {
             setBusy(true);
             showMessage({text: ''});
+            el.infeasiblePanel.classList.add('hidden');
             resetProgress();
             initChart();
 
             try {
                 const job = await request('/api/schedule-jobs', {
                     method: 'POST',
-                    body: JSON.stringify({month: getSelectedMonth()})
+                    body: JSON.stringify({month: getSelectedMonth(), ...(allowInfeasible ? {allowInfeasible: true} : {})})
                 });
                 activeJobId = job.id;
                 renderProgress(job);
@@ -1621,21 +2228,34 @@
                 if (!payload.wasStopped || !payload.stoppedBeforeResult) {
                     saveScheduleToCloud(payload).catch(() => {});
                 }
-                showMessage({
-                    type: 'success',
-                    text: payload.wasStopped
-                        ? payload.stoppedBeforeResult
-                            ? t.stoppedEarly
-                            : t.stoppedWithResult(payload.month)
-                        : t.generated(payload.month)
-                });
+                const outcome = payload.wasStopped
+                    ? payload.stoppedBeforeResult
+                        ? t.stoppedEarly
+                        : t.stoppedWithResult(payload.month)
+                    : t.generated(payload.month);
+                showMessage({type: 'success', text: `${outcome}${receiptText()}`});
             } catch (err) {
-                showMessage({type: 'error', text: err.message});
+                const {code, price, balance, details} = err.payload ?? {};
+                if (code === 'infeasible') showInfeasible(err.payload.feasibility, getSelectedMonth());
+                else if (code === 'no-credits') showMessage({type: 'error', text: t.errNoCredits(credits(price), credits(balance))});
+                else if (code === 'already-running') showMessage({type: 'error', text: t.errAlreadyRunning});
+                else if (code === 'busy') showMessage({type: 'error', text: t.errBusy});
+                else if (code === 'rate-limit') showMessage({type: 'error', text: t.errRateLimit});
+                else if (code === 'over-limit') showMessage({type: 'error', text: `${t.errOverLimit} ${details.join(' ')}`});
+                else showMessage({type: 'error', text: err.message});
             } finally {
                 activeJobId = null;
                 setBusy(false);
+                refreshCredits();
             }
+        };
+
+        el.form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            runSchedule();
         });
+        el.generateAnyway.addEventListener('click', () => runSchedule({allowInfeasible: true}));
+        el.infeasibleClose.addEventListener('click', () => el.infeasiblePanel.classList.add('hidden'));
 
         el.stopButton.addEventListener('click', async () => {
             if (!activeJobId) return;
@@ -1655,93 +2275,107 @@
             }
         });
 
+        // The two menus: the gear (settings of the app) and the person's button (their account). One open at a time; a click outside
+        // or Escape closes them.
+        const setUserMenu = (open) => {
+            el.userPanel.classList.toggle('hidden', !open);
+            el.userToggle.setAttribute('aria-expanded', String(open));
+            el.userChevron.classList.toggle('rotate-180', open);
+        };
         el.apiToggle.addEventListener('click', (e) => {
             e.stopPropagation();
+            setUserMenu(false);
             el.apiPanel.classList.toggle('hidden');
+        });
+        el.userToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            el.apiPanel.classList.add('hidden');
+            setUserMenu(el.userPanel.classList.contains('hidden'));
         });
         document.addEventListener('click', (e) => {
             if (!el.apiPanel.classList.contains('hidden') && !el.apiPanel.contains(e.target)) {
                 el.apiPanel.classList.add('hidden');
             }
+            if (!el.userPanel.classList.contains('hidden') && !el.userPanel.contains(e.target)) setUserMenu(false);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            el.apiPanel.classList.add('hidden');
+            setUserMenu(false);
         });
 
-        // ─── Price estimation ─────────────────────────────────────────────────────
+        // ─── What a calculation costs ─────────────────────────────────────────────
         //
-        // The price reflects three dimensions of computational cost:
-        //
-        //   1. ALGORITHM WORK  = populationSize × islands × generationLimit
-        //      How many times the fitness function runs in total.
-        //      Reference: 1 000 pop × 3 islands × 500 gen = 1 500 000 evals → €3.00 (medium).
-        //
-        //   2. ENVIRONMENT COMPLEXITY  = numDays × numDoctors × activeConstraints
-        //      Each evaluation is costlier when the schedule has more days, more
-        //      doctors, or more active constraints (weight > 0).
-        //      Reference: 30 days × 10 doctors × 12 constraints = 3 600.
-        //
-        //   3. PRICING TIER  — a server-side multiplier that scales the entire
-        //      formula to the desired price range:
-        //        free   → always €0 (beta / internal testing)
-        //        low    → ×0.15  (≈ €0.10 – €2)
-        //        medium → ×1.00  (≈ €1   – €10)
-        //        high   → ×5.00  (≈ €5   – €50)
-        //
-        // FORMULA
-        //   workRatio = (algoWork / refAlgoWork) × (envComplexity / refEnvComplexity)
-        //   rawPrice  = BASE_PRICE × workRatio^EXPONENT × tierMultiplier
-        //
-        //   The exponent (0.4) gives sublinear scaling: doubling all parameters
-        //   raises the price by ~32% rather than 100%, preventing extreme configs
-        //   from producing absurd prices.
-        //
-        //   A per-tier floor ensures there is always a minimum charge (except for
-        //   the free tier).
-
-        const PRICE_CONFIG = {
-            BASE_PRICE:    3.00,   // €  price at reference values, medium tier
-            EXPONENT:      0.40,   // sublinear scaling exponent
-            REF_ALGO_WORK: 1_000 * 3 * 500,  // 1 500 000
-            REF_ENV:       30 * 10 * 12,      // 3 600
-            TIERS: {
-                free:   { multiplier: 0,    floor: 0 },
-                low:    { multiplier: 0.15, floor: 0.10 },
-                medium: { multiplier: 1.00, floor: 0.50 },
-                high:   { multiplier: 5.00, floor: 2.50 }
-            }
-        };
-
-        const estimatePrice = () => {
-            if (!configState) return null;
-
-            const year  = Number(el.yearSelect.value);
-            const month = Number(el.monthSelect.value);
-            const numDays = new Date(year, month, 0).getDate(); // last day of selected month
-
-            const { populationSize, generationLimit, islandOptions, evaluatorWeights } = configState.algorithm;
-            const islands          = islandOptions?.islands || 1;
-            const numDoctors       = configState.doctors.length;
-            const activeConstraints = Object.values(evaluatorWeights || {}).filter(w => w > 0).length;
-
-            const algoWork     = populationSize * islands * generationLimit;
-            const envComplexity = numDays * numDoctors * Math.max(1, activeConstraints);
-            const workRatio    = (algoWork / PRICE_CONFIG.REF_ALGO_WORK) * (envComplexity / PRICE_CONFIG.REF_ENV);
-
-            const tier = PRICE_CONFIG.TIERS[configState.pricingTier] ?? PRICE_CONFIG.TIERS.free;
-            if (tier.multiplier === 0) return 0;
-
-            const raw = PRICE_CONFIG.BASE_PRICE * Math.pow(workRatio, PRICE_CONFIG.EXPONENT) * tier.multiplier;
-            return Math.max(tier.floor, raw);
-        };
-
+        // The formula lives on the server (lib/pricing.js), the only copy: the page asks (GET /api/quote) and shows the maximum. With
+        // credits (the service) it is "at most N credits"; without them (local development) the old price in euros, crossed out in beta.
         const currencyFmt = new Intl.NumberFormat(locale, {style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2});
+        const creditFmt = new Intl.NumberFormat(locale, {minimumFractionDigits: 0, maximumFractionDigits: 2});
+        const credits = (n) => creditFmt.format(n);
+        let quoteRequest = 0;
 
-        const updatePrice = () => {
-            const price = estimatePrice();
-            if (price === null) {
+        const showBalance = (balance) => {
+            el.creditsBalance.textContent = t.creditsBalance(credits(balance));
+            el.creditsBalance.classList.remove('hidden');
+        };
+
+        const renderLedger = (ledger) => {
+            const rows = ledger.length === 0
+                ? [t.creditsLedgerEmpty]
+                : ledger.map(entry => entry.type === 'grant' ? t.ledgerGrant(credits(entry.amount), entry.note) : t.ledgerJob(entry, credits));
+            el.creditsLedger.replaceChildren(...rows.map(text => Object.assign(document.createElement('li'), {textContent: text})));
+        };
+
+        // The balance and the latest movements; nothing is shown where credits are off (local development) or nobody is signed in
+        const refreshCredits = async () => {
+            try {
+                const info = await request('/api/credits');
+                if (!info.enabled) return;
+                showBalance(info.balance);
+                renderLedger(info.ledger);
+            } catch { /* the balance is a convenience: the calculation answers by itself if it cannot be afforded */ }
+        };
+
+        const updatePrice = async () => {
+            if (!configState) return;
+            // Free service (payments off): nothing about prices or credits
+            if (configState.payments === false) {
                 el.priceEstimate.classList.add('hidden');
+                el.creditsBox.classList.add('hidden');
+                el.creditsBalance.classList.add('hidden');
                 return;
             }
+            const thisRequest = ++quoteRequest;
+            let quote;
+            try {
+                quote = await request(`/api/quote?month=${getSelectedMonth()}`);
+            } catch {
+                el.priceEstimate.classList.add('hidden');
+                el.creditsBox.classList.add('hidden');
+                return;
+            }
+            if (thisRequest !== quoteRequest) return;      // a newer question is on its way
+
+            if (quote.enabled) {
+                el.priceEstimate.classList.add('hidden');
+                el.creditsBox.classList.toggle('hidden', quote.price === 0);
+                el.creditsCost.textContent = t.creditsCost(credits(quote.price));
+                if (quote.balance !== null) showBalance(quote.balance);
+                return;
+            }
+
+            el.creditsBox.classList.add('hidden');
             el.priceEstimate.classList.remove('hidden');
-            el.priceValue.textContent = price === 0 ? t.freeLabel : currencyFmt.format(price);
+            // While in beta nobody pays: the price it would have is crossed out in red, and the app says it is free
+            const crossedOut = configState.beta === true && quote.price > 0;
+            el.priceValue.textContent = quote.price === 0 ? t.freeLabel : currencyFmt.format(quote.price);
+            el.priceValue.classList.toggle('line-through', crossedOut);
+            el.priceValue.classList.toggle('decoration-red-600', crossedOut);
+            el.priceValue.classList.toggle('decoration-2', crossedOut);
+            el.priceValue.classList.toggle('text-slate-400', crossedOut);
+            el.priceValue.classList.toggle('text-ink', !crossedOut);
+            el.priceCross.classList.toggle('hidden', !crossedOut);
+            el.priceBeta.classList.toggle('hidden', !crossedOut);
+            el.priceBeta.textContent = crossedOut ? t.betaFreeLabel : '';
         };
 
         el.monthSelect.addEventListener('change', updatePrice);
@@ -1922,10 +2556,14 @@
                     method: 'PUT',
                     body: JSON.stringify(collectConfig())
                 });
-                await saveConfigToCloud(configState);
+                const warnings = configState.warnings || [];
+                delete configState.warnings;
                 await saveSettingsToCloud();
                 renderConfig();
-                showMessage({type: 'success', text: t.configSaved});
+                const tooFew = warnings.find(warning => warning.code === 'too-few-doctors-for-consecutive-rule');
+                showMessage(tooFew
+                    ? {type: 'warning', text: t.tooFewDoctors(tooFew.doctors)}
+                    : {type: 'success', text: t.configSaved});
             } catch (err) {
                 showMessage({type: 'error', text: err.message});
             } finally {
@@ -1943,6 +2581,12 @@
             const target = e.target.closest('[data-tooltip]');
             if (!target) return;
             floatingTooltip.textContent = target.dataset.tooltip;
+            // Constraint tooltips take the colour of what they report; the text keeps a strong contrast on each
+            const tone = {
+                hard: 'bg-red-700 text-white',
+                soft: 'bg-amber-200 text-slate-900'
+            }[target.dataset.tooltipTone] || 'bg-slate-800 text-white';
+            floatingTooltip.className = `fixed z-50 max-w-xs whitespace-pre-line rounded-md px-3 py-2 text-xs leading-relaxed shadow-lg pointer-events-none ${tone}`;
             floatingTooltip.style.display = 'block';
         });
 
@@ -1988,43 +2632,419 @@
             syncModalSegmentsFromInputs();
         });
 
-        auth.onAuthStateChanged(async (user) => {
-            currentUser = user;
-            el.signinButton.classList.toggle('hidden', !!user);
-            el.userMenu.classList.toggle('hidden', !user);
-            el.signoutContainer.classList.toggle('hidden', !user);
+        // ---- Registration: the service is by invitation (the server says so in /api/public-config) ----
+        // Only touches the DOM and `t`, so it can run before the rest of the page is set up (it is part of the language texts)
+        function applyInviteTexts() {
+            const set = (id, text) => { document.querySelector(id).textContent = text; };
+            // The name of the app is a text of each language: Pulse in English, Pulso in Spanish
+            document.title = t.brand;
+            set('#brand-name', t.brand);
+            set('#gate-brand', t.brand);
+            set('#footer-brand', t.brand);
+            set('#about-label', t.about);
+            document.querySelector('#about-link').setAttribute('aria-label', t.about);      // alone, the icon says nothing on a narrow screen
+            for (const logo of document.querySelectorAll('#brand-logo, #gate-logo')) logo.setAttribute('aria-label', `${t.brand} logo`);
+            // The "About" button leads to the author's page (a link's language goes with it)
+            document.querySelector('#about-link').href = visitLang ? `/story?lang=${visitLang}` : '/story';
+            set('#gate-tagline', t.gateTagline);
+            set('#lang-prompt-text', t.langPromptText);
+            set('#lang-prompt-yes', t.langPromptYes);
+            set('#lang-prompt-no', t.langPromptNo);
+            set('#gate-google-label', t.gateGoogle);
+            set('#gate-email-label', t.gateEmailLabel);
+            set('#gate-email-send', t.emailSend);
+            document.querySelector('#gate-token').placeholder = t.gateTokenPlaceholder;
+            set('#label-invites', t.invites);
+            set('#invites-help', t.invitesHelp);
+            set('#invites-create', t.inviteCreate);
+            set('#label-invites-grants', t.inviteGrants);
+            set('#label-invites-name', t.inviteNoteHelp);
+            set('#invites-copy', t.inviteCopy);
+            set('#label-members', t.members);
+            document.querySelector('#invites-name').placeholder = t.inviteNote;
+            document.querySelector('#invites-name').setAttribute('aria-label', t.inviteNote);
+        }
 
+        const gate = {
+            box: document.querySelector('#gate'),
+            content: document.querySelector('#app-content'),
+            badge: document.querySelector('#gate-badge'),
+            title: document.querySelector('#gate-title'),
+            codeForm: document.querySelector('#gate-code-form'),
+            token: document.querySelector('#gate-token'),
+            tokenStatus: document.querySelector('#gate-token-status'),
+            continue: document.querySelector('#gate-continue'),
+            signin: document.querySelector('#gate-signin'),
+            google: document.querySelector('#gate-google'),
+            emailForm: document.querySelector('#gate-email-form'),
+            email: document.querySelector('#gate-email'),
+            emailSend: document.querySelector('#gate-email-send'),
+            emailStatus: document.querySelector('#gate-email-status'),
+            error: document.querySelector('#gate-error'),
+            links: document.querySelector('#gate-links')
+        };
+        const inv = {
+            panel: document.querySelector('#invites-panel'),
+            quota: document.querySelector('#invites-quota'),
+            list: document.querySelector('#invites-list'),
+            form: document.querySelector('#invites-form'),
+            name: document.querySelector('#invites-name'),
+            grantsWrap: document.querySelector('#invites-grants-wrap'),
+            grants: document.querySelector('#invites-grants'),
+            after: document.querySelector('#invites-after'),
+            fresh: document.querySelector('#invites-new'),
+            freshNote: document.querySelector('#invites-new-note'),
+            freshValue: document.querySelector('#invites-new-value'),
+            copy: document.querySelector('#invites-copy'),
+            admin: document.querySelector('#invites-admin'),
+            members: document.querySelector('#members-list')
+        };
+
+        let loginRequired = false;      // the server only lets in registered members
+        let me = null;                  // what the server says about the person: registered, administrator, invitations they may create
+        let gateMode = 'code';          // 'code' (invitation code), 'register' (code accepted: create the account) or 'login'
+
+        // The invitation token: from the link (?invite=...), kept while the person logs in (an email link reloads the page)
+        const INVITE_KEY = 'onDutyInvite';
+        const storedInvite = () => { try { return localStorage.getItem(INVITE_KEY) || ''; } catch { return ''; } };
+        const storeInvite = (token) => { try { token ? localStorage.setItem(INVITE_KEY, token) : localStorage.removeItem(INVITE_KEY); } catch { /* the field still works */ } };
+
+        const linkParams = new URLSearchParams(location.search);
+        if (linkParams.get('invite')) {
+            storeInvite(linkParams.get('invite').trim());
+            linkParams.delete('invite');
+            const rest = linkParams.toString();
+            history.replaceState({}, '', location.pathname + (rest ? `?${rest}` : '') + location.hash);
+        }
+
+        // Behind registration the app is not shown, not even for an instant, while Firebase works out who is there (only the photo is)
+        const publicConfigReady = (async () => {
+            try {
+                const info = await request('/api/public-config');
+                loginRequired = info.loginRequired === true;
+                if (info.version) {
+                    // The badge of the landing and the one of the header, from the same place and before anybody has signed in
+                    const label = parseInt(info.version, 10) >= 1 ? `v${info.version}` : 'beta';
+                    for (const badge of [gate.badge, el.versionBadge]) { badge.textContent = label; badge.classList.remove('hidden'); }
+                }
+            } catch { loginRequired = false; }
+            if (loginRequired && gate.box.classList.contains('hidden')) {
+                gate.content.classList.add('hidden');
+                document.body.classList.add('gate-open');
+            }
+        })();
+
+        const verifyInvite = (token) => request('/api/invitations/check', {method: 'POST', body: JSON.stringify({token})});
+        const inviteProblem = (result) => t.inviteReasons[result.reason] || t.inviteReasons.missing;
+
+        // A hint under the field while typing (Continue checks it again)
+        let tokenCheck = 0;
+        const checkInviteToken = async () => {
+            const token = gate.token.value.trim();
+            const mine = ++tokenCheck;
+            gate.tokenStatus.textContent = '';
+            if (!token) return;
+            try {
+                const result = await verifyInvite(token);
+                if (mine !== tokenCheck) return;
+                const date = result.valid ? new Intl.DateTimeFormat(locale, {dateStyle: 'long'}).format(new Date(result.expiresAt)) : '';
+                gate.tokenStatus.textContent = result.valid ? t.inviteValid(date) : inviteProblem(result);
+                gate.tokenStatus.className = `text-center text-xs empty:hidden ${result.valid ? 'text-emerald-700' : 'text-red-700'}`;
+            } catch { /* the check is a convenience: Continue says it again */ }
+        };
+
+        const gateLink = (text, {href, onClick}) => {
+            const link = Object.assign(document.createElement(href ? 'a' : 'button'), {textContent: text, className: 'font-medium text-accent underline underline-offset-2 hover:text-red-900'});
+            if (href) link.href = href; else { link.type = 'button'; link.addEventListener('click', onClick); }
+            return link;
+        };
+
+        const showGate = ({mode, error = ''} = {}) => {
+            const signedIn = Boolean(currentUser);
+            if (mode) gateMode = mode;
+            const step = signedIn || gateMode === 'code' ? 'code' : 'signin';
+            gate.box.classList.remove('hidden');
+            document.body.classList.add('gate-open');
+            gate.content.classList.add('hidden');
+            el.historyPanel.classList.add('hidden');
+
+            gate.codeForm.classList.toggle('hidden', step !== 'code');
+            gate.signin.classList.toggle('hidden', step !== 'signin');
+            gate.title.textContent = signedIn ? t.gateNotRegistered(currentUser.email || currentUser.displayName || '')
+                : {code: t.gateEntry, register: t.gateAccepted, login: t.gateLoginNote}[gateMode];
+            gate.continue.textContent = signedIn ? t.gateRegisterButton : t.gateContinue;
+            if (step === 'code' && !gate.token.value) gate.token.value = storedInvite();
+            gate.tokenStatus.textContent = '';
+            gate.error.textContent = error;
+            gate.error.classList.toggle('hidden', !error);
+
+            const requestLink = gateLink(t.gateRequest, {href: 'mailto:juan.ramirez.ruiz@gmail.com?subject=' + encodeURIComponent(`${t.brand} invitation request`)});
+            const links = signedIn ? [gateLink(t.gateSignout, {onClick: () => auth.signOut()})]
+                : step === 'code' ? [requestLink, gateLink(t.gateHaveAccount, {onClick: () => showGate({mode: 'login'})})]
+                : gateMode === 'register' ? [gateLink(t.gateOtherCode, {onClick: () => { storeInvite(''); gate.token.value = ''; showGate({mode: 'code'}); }})]
+                : [gateLink(t.gateHaveInvite, {onClick: () => showGate({mode: 'code'})}), requestLink];
+            gate.links.replaceChildren(...links.flatMap((link, index) => index === 0 ? [link] : [document.createTextNode(' · '), link]));
+            if (step === 'code' && gate.token.value) checkInviteToken();
+        };
+
+        const hideGate = () => {
+            gate.box.classList.add('hidden');
+            document.body.classList.remove('gate-open');
+            gate.content.classList.remove('hidden');
+            document.documentElement.removeAttribute('data-login-required');
+        };
+
+        // Joins with the token; on success `me` is the registered person, otherwise the gate says what is wrong
+        const redeemInvite = async (token) => {
+            try {
+                me = await request('/api/register', {method: 'POST', body: JSON.stringify({token})});
+                storeInvite('');
+                gate.token.value = '';
+                return true;
+            } catch (err) {
+                showGate({error: err.message});
+                return false;
+            }
+        };
+
+        gate.token.addEventListener('input', checkInviteToken);
+        gate.google.addEventListener('click', () => el.signinButton.click());
+        // Continue: logged out, the code is checked and then the person chooses how to sign in; logged in but not a member, it registers
+        gate.codeForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const token = gate.token.value.trim();
+            if (!token) { showGate({error: t.inviteReasons.missing}); return; }
+            gate.continue.disabled = true;
+            try {
+                if (currentUser) {
+                    if (await redeemInvite(token)) await enterApp();
+                    return;
+                }
+                const result = await verifyInvite(token);
+                if (!result.valid) { showGate({mode: 'code', error: inviteProblem(result)}); return; }
+                storeInvite(token);
+                showGate({mode: 'register'});
+            } catch (err) {
+                showGate({error: err.message});
+            } finally {
+                gate.continue.disabled = false;
+            }
+        });
+
+        // Signing in by email link from the gate (the same flow as the header's: the page comes back and finishes it)
+        gate.emailForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            gate.emailSend.disabled = true;
+            gate.emailStatus.textContent = '';
+            try {
+                const email = gate.email.value.trim();
+                await auth.sendSignInLinkToEmail(email, {url: `${location.origin}${location.pathname}?lang=${locale.startsWith('es') ? 'es' : 'en'}`, handleCodeInApp: true});
+                localStorage.setItem(EMAIL_KEY, email);
+                gate.emailStatus.textContent = t.emailSent;
+            } catch (err) {
+                gate.emailStatus.textContent = err.message;
+            } finally {
+                gate.emailSend.disabled = false;
+            }
+        });
+
+        // Invitations: own list, creating them (the link is shown once) and, for administrators, who is in and each one's quota
+        const inviteLink = (token) => `${location.origin}${location.pathname}?invite=${encodeURIComponent(token)}`;
+
+        const renderInviteQuota = () => {
+            const quota = me?.invitations?.quota ?? 0;
+            const show = Boolean(me?.registered) && (me.isAdmin || quota > 0);
+            inv.panel.classList.toggle('hidden', !show);
+            inv.admin.classList.toggle('hidden', !me?.isAdmin);
+            inv.grantsWrap.classList.toggle('hidden', !me?.isAdmin);
+            inv.quota.textContent = show ? t.invitesQuota(me.isAdmin ? null : me.invitations.remaining) : '';
+            inv.form.classList.toggle('hidden', !show || !me.canInvite);
+            // What is left once this one is created (the invitations it gives the person are the administrator's gift, not taken from anyone)
+            inv.after.textContent = show && me.canInvite ? t.invitesAfter(me.isAdmin ? null : me.invitations.remaining - 1) : '';
+        };
+
+        const renderInvitations = (invitations) => {
+            inv.list.replaceChildren(...(invitations.length === 0
+                ? [Object.assign(document.createElement('li'), {className: 'text-xs text-slate-500', textContent: t.invitesNone})]
+                : invitations.map(item => {
+                    const row = document.createElement('li');
+                    row.className = 'flex items-center justify-between gap-2 text-xs';
+                    const status = item.used ? 'used' : (new Date(item.expiresAt) <= new Date() ? 'expired' : 'pending');
+                    row.append(Object.assign(document.createElement('span'), {className: 'min-w-0 truncate', textContent: `${item.label} · ${t.inviteStatus[status]}`}));
+                    if (!item.used) {
+                        const revoke = Object.assign(document.createElement('button'), {type: 'button', className: 'shrink-0 font-semibold text-red-600 hover:underline', textContent: t.inviteRevoke});
+                        revoke.addEventListener('click', async () => {
+                            if (!confirm(t.inviteRevokeConfirm)) return;
+                            try {
+                                await request(`/api/invitations/${encodeURIComponent(item.id)}`, {method: 'DELETE'});
+                                await loadInvites();
+                            } catch (err) {
+                                showMessage({type: 'error', text: err.message});
+                            }
+                        });
+                        row.append(revoke);
+                    }
+                    return row;
+                })));
+        };
+
+        const renderMembers = (members) => {
+            inv.members.replaceChildren(...members.map(member => {
+                const row = document.createElement('li');
+                row.className = 'flex items-center justify-between gap-2 text-xs';
+                row.append(Object.assign(document.createElement('span'), {className: 'min-w-0 truncate', textContent: `${member.email || member.uid} (${member.invitesCreated})`}));
+                const quota = Object.assign(document.createElement('input'), {type: 'number', min: 0, max: 1000, step: 1, value: member.inviteQuota, className: 'h-8 w-16 shrink-0 rounded-md border border-line px-2 text-sm'});
+                quota.setAttribute('aria-label', t.invites);
+                const save = Object.assign(document.createElement('button'), {type: 'button', className: 'shrink-0 font-semibold text-accent hover:underline', textContent: t.memberSave});
+                save.addEventListener('click', async () => {
+                    try {
+                        await request(`/api/admin/members/${encodeURIComponent(member.uid)}`, {method: 'PUT', body: JSON.stringify({inviteQuota: Number(quota.value)})});
+                        await loadInvites();
+                    } catch (err) {
+                        showMessage({type: 'error', text: err.message});
+                    }
+                });
+                row.append(quota, save);
+                return row;
+            }));
+        };
+
+        const loadInvites = async () => {
+            me = await request('/api/me');
+            renderInviteQuota();
+            if (inv.panel.classList.contains('hidden')) return;
+            renderInvitations((await request('/api/invitations')).invitations);
+            if (me.isAdmin) renderMembers((await request('/api/admin/members')).members);
+        };
+
+        inv.panel.addEventListener('toggle', () => {
+            if (!inv.panel.open) { inv.fresh.classList.add('hidden'); inv.freshValue.textContent = ''; return; }
+            loadInvites().catch(err => showMessage({type: 'error', text: err.message}));
+        });
+
+        inv.form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            try {
+                const body = {label: inv.name.value, ...(me?.isAdmin ? {grants: Number(inv.grants.value) || 0} : {})};
+                const created = await request('/api/invitations', {method: 'POST', body: JSON.stringify(body)});
+                inv.name.value = '';
+                inv.freshNote.textContent = t.inviteLinkNote;
+                inv.freshValue.textContent = inviteLink(created.token);
+                inv.fresh.classList.remove('hidden');
+                await loadInvites();
+            } catch (err) {
+                showMessage({type: 'error', text: err.message});
+            }
+        });
+
+        inv.copy.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(inv.freshValue.textContent);
+                inv.copy.textContent = t.inviteCopied;
+                setTimeout(() => { inv.copy.textContent = t.inviteCopy; }, 1500);
+            } catch { /* the link is selectable by hand */ }
+        });
+
+        // A registered person (or the local, single-user service): the user menu, their settings, configuration and history
+        const enterApp = async () => {
+            const user = currentUser;
+            hideGate();
             if (user) {
                 const initials = (user.displayName || user.email || '?')
                     .split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-                el.userInitials.textContent = initials;
-                el.userInitials.classList.add('hidden');
-                el.userAvatar.classList.remove('hidden');
-                el.userAvatar.alt = initials;
-                el.userAvatar.onerror = () => {
-                    el.userAvatar.classList.add('hidden');
-                    el.userInitials.classList.remove('hidden');
+                // The initials show until the photo has really loaded (no broken image in between), and stay if it cannot. Google's photos
+                // are asked for without a Referer (referrerpolicy="no-referrer" on the image): with one, they answer 403/429 now and then.
+                // One retry, since that is often just a busy moment.
+                const showInitials = (initialsShown) => {
+                    el.userInitials.classList.toggle('hidden', !initialsShown);
+                    el.userAvatar.classList.toggle('hidden', initialsShown);
                 };
-                el.userAvatar.src = user.photoURL || '';
-                if (!user.photoURL) el.userAvatar.onerror();
-                el.userName.textContent = user.displayName || user.email || '';
+                el.userInitials.textContent = initials;
+                el.userAvatar.alt = initials;
+                showInitials(true);
+                let retried = false;
+                el.userAvatar.onload = () => showInitials(false);
+                el.userAvatar.onerror = () => {
+                    showInitials(true);
+                    if (retried || !user.photoURL) return;
+                    retried = true;
+                    setTimeout(() => { el.userAvatar.src = ''; el.userAvatar.src = user.photoURL; }, 1500);
+                };
+                if (user.photoURL) el.userAvatar.src = user.photoURL;
+                // Only the first name, like a button should have (the full name is in the account menu's data)
+                el.userName.textContent = user.displayName ? user.displayName.trim().split(/\s+/)[0] : (user.email || '').split('@')[0];
                 el.historyPanel.classList.remove('hidden');
                 try {
                     await loadSettingsFromCloud();
-                    const cloudConfig = await loadConfigFromCloud();
-                    if (cloudConfig) {
-                        configState = cloudConfig;
-                        renderConfig();
-                    } else {
-                        await loadConfig();
-                    }
+                    await loadConfig();
                     await loadHistory();
+                    refreshCredits();
+                    if (loginRequired) renderInviteQuota();
                 } catch (err) {
                     showMessage({type: 'error', text: err.message});
                 }
+                maybeAskLanguage();
             } else {
                 el.historyPanel.classList.add('hidden');
                 loadConfig().catch(err => showMessage({type: 'error', text: err.message}));
+            }
+        };
+
+        // Signed in, the person's button has everything (account and settings) and the gear goes; signed out (the local service) the gear
+        // is the only place for the settings
+        const placeSettings = (user) => {
+            (user ? el.userSettingsSlot : el.apiPanel).append(el.settingsControls);
+            el.settingsMenu.classList.toggle('hidden', Boolean(user));
+            if (user) el.apiPanel.classList.add('hidden');
+        };
+
+        const handleAuthState = async (user) => {
+            currentUser = user;
+            placeSettings(user);
+            el.signinButton.classList.toggle('hidden', !!user);
+            el.emailSignin.classList.toggle('hidden', !!user);
+            el.userMenu.classList.toggle('hidden', !user);
+            el.signoutContainer.classList.toggle('hidden', !user);
+
+            await publicConfigReady;
+            if (loginRequired) {
+                if (!user) {
+                    me = null;
+                    inv.panel.classList.add('hidden');
+                    // With a code kept from its link, the person goes straight to creating the account
+                    const kept = storedInvite();
+                    const result = kept ? await verifyInvite(kept).catch(() => ({valid: false, reason: 'missing'})) : null;
+                    if (result?.valid) showGate({mode: 'register'});
+                    else { if (kept) storeInvite(''); showGate({mode: 'code', error: result ? inviteProblem(result) : ''}); }
+                    return;
+                }
+                try {
+                    me = await request('/api/me');
+                } catch (err) {
+                    showMessage({type: 'error', text: err.message});
+                    return;
+                }
+                if (!me.registered) {
+                    // With an invitation at hand (from its link, kept while logging in) joining is automatic
+                    const token = storedInvite();
+                    if (!token) { showGate(); return; }
+                    if (!await redeemInvite(token)) return;
+                }
+            }
+            await enterApp();
+        };
+
+        // If Firebase is slow to say who is there, do not leave only the photo: show the landing (it gives way to the app if the answer is a member)
+        publicConfigReady.then(() => setTimeout(() => {
+            if (loginRequired && document.body.dataset.authReady !== 'true' && gate.box.classList.contains('hidden')) showGate({mode: 'code'});
+        }, 4000));
+
+        // `data-auth-ready` says Firebase has answered who is there and the page has reacted (the tests wait for it before pretending to be someone)
+        auth.onAuthStateChanged(async (user) => {
+            try {
+                await handleAuthState(user);
+            } finally {
+                document.body.dataset.authReady = 'true';
             }
         });
 
@@ -2036,6 +3056,118 @@
         });
 
         el.signoutButton.addEventListener('click', () => auth.signOut());
+
+        // API keys for the command line: the key is shown once, when it is created; afterwards only its name and its last characters
+        const renderKeys = (keys) => {
+            el.keysList.replaceChildren(...(keys.length === 0
+                ? [Object.assign(document.createElement('li'), {className: 'text-xs text-slate-500', textContent: t.apiKeysNone})]
+                : keys.map(key => {
+                    const item = document.createElement('li');
+                    item.className = 'flex items-center justify-between gap-2';
+                    const name = Object.assign(document.createElement('span'), {className: 'min-w-0 truncate', textContent: `${key.label} (…${key.hint})`});
+                    const revoke = Object.assign(document.createElement('button'), {type: 'button', className: 'shrink-0 text-xs font-semibold text-red-600 hover:underline', textContent: t.apiKeyRevoke});
+                    revoke.addEventListener('click', async () => {
+                        if (!confirm(t.apiKeyRevokeConfirm)) return;
+                        try {
+                            await request(`/api/keys/${encodeURIComponent(key.id)}`, {method: 'DELETE'});
+                            await loadKeys();
+                        } catch (err) {
+                            showMessage({type: 'error', text: err.message});
+                        }
+                    });
+                    item.append(name, revoke);
+                    return item;
+                })));
+        };
+
+        const loadKeys = async () => renderKeys((await request('/api/keys')).keys);
+
+        el.keysPanel.addEventListener('toggle', () => {
+            if (!el.keysPanel.open) { el.keysNew.classList.add('hidden'); el.keysNewValue.textContent = ''; return; }
+            loadKeys().catch(err => showMessage({type: 'error', text: err.message}));
+        });
+
+        el.keysForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            try {
+                const created = await request('/api/keys', {method: 'POST', body: JSON.stringify({label: el.keysName.value})});
+                el.keysName.value = '';
+                el.keysNewNote.textContent = t.apiKeyShownOnce;
+                el.keysNewValue.textContent = created.key;
+                el.keysNew.classList.remove('hidden');
+                await loadKeys();
+            } catch (err) {
+                showMessage({type: 'error', text: err.message});
+            }
+        });
+
+        // The person's own data: a copy of it, and its erasure (the server erases what it keeps; then the account itself)
+        el.exportDataButton.addEventListener('click', async () => {
+            try {
+                const data = await request('/api/account/export');
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'}));
+                link.download = `${t.brand.toLowerCase()}-data.json`;
+                link.click();
+                URL.revokeObjectURL(link.href);
+            } catch (err) {
+                showMessage({type: 'error', text: err.message});
+            }
+        });
+
+        el.deleteAccountButton.addEventListener('click', async () => {
+            if (!confirm(t.deleteConfirm)) return;
+            try {
+                await request('/api/account', {method: 'DELETE'});
+            } catch (err) {
+                showMessage({type: 'error', text: err.message});
+                return;
+            }
+            try {
+                await currentUser.delete();
+                showMessage({type: 'success', text: t.deleteDone});
+            } catch (err) {
+                // Firebase only deletes an account that signed in a moment ago
+                showMessage({type: 'error', text: err.code === 'auth/requires-recent-login' ? t.deleteSignInAgain : err.message});
+                await auth.signOut();
+            }
+        });
+
+        // Signing in without a Google account: a link sent by email (Firebase "email link"; it has to be enabled in the Firebase console)
+        const EMAIL_KEY = 'onDutyEmailForSignIn';
+
+        el.emailToggle.addEventListener('click', () => {
+            const open = el.emailPanel.classList.toggle('hidden') === false;
+            el.emailToggle.setAttribute('aria-expanded', String(open));
+            if (open) el.emailInput.focus();
+        });
+
+        el.emailPanel.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            el.emailSend.disabled = true;
+            el.emailStatus.textContent = '';
+            try {
+                const email = el.emailInput.value.trim();
+                await auth.sendSignInLinkToEmail(email, {url: `${location.origin}${location.pathname}?lang=${locale.startsWith('es') ? 'es' : 'en'}`, handleCodeInApp: true});
+                localStorage.setItem(EMAIL_KEY, email);
+                el.emailStatus.textContent = t.emailSent;
+            } catch (err) {
+                el.emailStatus.textContent = err.message;
+            } finally {
+                el.emailSend.disabled = false;
+            }
+        });
+
+        // Back from the link in the email: finish signing in
+        if (auth.isSignInWithEmailLink(location.href)) {
+            const email = localStorage.getItem(EMAIL_KEY) || window.prompt(t.emailConfirm);
+            if (email) {
+                auth.signInWithEmailLink(email, location.href)
+                    .then(() => localStorage.removeItem(EMAIL_KEY))
+                    .catch(err => showMessage({type: 'error', text: err.message}))
+                    .finally(() => history.replaceState({}, '', location.pathname));
+            }
+        }
 
         el.historyList.addEventListener('click', async (e) => {
             const btn = e.target.closest('.load-history-btn');
