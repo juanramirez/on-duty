@@ -32,7 +32,7 @@ result. (Signing in still talks to Google, as it must.)
 | --- | --- |
 | `FIREBASE_PROJECT_ID` | Required. Turns on log-in (Firebase ID tokens of that project) and Firestore |
 | `ADMIN_UIDS` | Comma-separated Firebase uids of the owner (Firebase console, Authentication, Users, "User UID"). They are always members, create invitations without limit and may run several calculations at once and grant credits by hand (`POST /api/admin/grant` with `{"uid", "amount"}` and the owner's token). **Set at least one: without it nobody new can register** |
-| `PAYMENTS_ENABLED` | `true` (also `1`, `yes`, `on`) turns the payments on: credits are kept, reserved and charged, and the webapp shows prices and balance. Anything else, or unset, leaves the service completely free: no credits are kept, charged or shown. **Set it in production if credits should work** |
+| `PAYMENTS_ENABLED` | `true` (also `1`, `yes`, `on`) turns the payments on: credits are kept, reserved and charged, and the webapp shows prices and balance. Anything else, or unset, leaves the service completely free: no credits are kept, charged or shown. **Normally leave it unset: the service is free by default** |
 | `RESEND_API_KEY`, `CONTACT_FROM`, `CONTACT_TO` | The message form of the author's page (`/story`). With the three set, each message is emailed through [Resend](https://resend.com) to `CONTACT_TO`, from `CONTACT_FROM` (an address of a domain verified in Resend, e.g. `Pulse <hola@mail.juan-ramirez.es>`; the sender's own address goes in `Reply-To`). Without them the messages are still kept in Firestore (`contactMessages`, closed to browsers), just not emailed, and the server warns at start |
 | `CAPTCHA_SECRET` | Signs the images of the contact form's captcha (five distorted characters that the server draws and the person types; no third party is asked). Optional: without it the secret is random for each run of the server. Set it, equal, if the service runs on more than one machine, or an image given by one would be refused by another |
 | `ALLOWED_ORIGINS` | Comma-separated origins allowed to call the API from a browser, e.g. `https://on-duty.juan-ramirez.es` |
@@ -93,7 +93,7 @@ Steps (the Firebase ones are done in the console, by the owner of the project):
 The steps above were done once. For a new version:
 
 1. Set any new secret first (`fly secrets set NAME=value -a on-duty-service`; each call restarts the machine). Besides `GOOGLE_CREDENTIALS_JSON`,
-   the settings table lists `ADMIN_UIDS`, `CAPTCHA_SECRET`, `PAYMENTS_ENABLED` and the three Resend variables.
+   the settings table lists `ADMIN_UIDS`, `CAPTCHA_SECRET` and the three Resend variables.
    `fly secrets list -a on-duty-service` shows the names that are set (never the values).
 2. `fly deploy -a on-duty-service`.
 3. Publish `firestore.rules` **right after** the deploy, not before: the new rules only let members use their folder, and the version that was
