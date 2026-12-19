@@ -21,7 +21,7 @@ describe('the contact form', () => {
         expect(kept).toMatchObject({name: 'Ana', email: 'ana@example.com', message: 'Hola, me encanta', emailed: true});
         expect(JSON.stringify(kept)).not.toContain('1.1.1.1');            // the address is not kept
         expect(mails).toHaveLength(1);
-        expect(mails[0]).toMatchObject({replyTo: 'ana@example.com', subject: 'Pulse: message from Ana'});
+        expect(mails[0]).toMatchObject({replyTo: 'ana@example.com', subject: 'On-duty: message from Ana'});
         expect(mails[0].text).toContain('Hola, me encanta');
     });
 
@@ -75,12 +75,12 @@ describe('the Resend mailer', () => {
     it('posts the email with the key, to the owner, with reply_to only when there is one', async () => {
         const calls = [];
         const fetchImpl = async (url, init) => { calls.push({url, init, body: JSON.parse(init.body)}); return {ok: true}; };
-        const mailer = createResendMailer({apiKey: 're_key', from: 'Pulse <hola@example.com>', to: 'owner@example.com', fetchImpl});
+        const mailer = createResendMailer({apiKey: 're_key', from: 'On-duty <hola@example.com>', to: 'owner@example.com', fetchImpl});
         await mailer.send({subject: 'S', text: 'T', replyTo: 'ana@example.com'});
         await mailer.send({subject: 'S', text: 'T'});
         expect(calls[0].url).toBe('https://api.resend.com/emails');
         expect(calls[0].init.headers.authorization).toBe('Bearer re_key');
-        expect(calls[0].body).toEqual({from: 'Pulse <hola@example.com>', to: ['owner@example.com'], subject: 'S', text: 'T', reply_to: 'ana@example.com'});
+        expect(calls[0].body).toEqual({from: 'On-duty <hola@example.com>', to: ['owner@example.com'], subject: 'S', text: 'T', reply_to: 'ana@example.com'});
         expect(calls[1].body).not.toHaveProperty('reply_to');
     });
 

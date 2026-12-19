@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Pulse</title>
+    <title>On-duty</title>
     <link rel="icon" href="/vendor/logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/vendor/tailwind.css">
     <script src="/vendor/chart.umd.js"></script>
@@ -52,14 +52,14 @@
         <header class="rounded-xl border border-line bg-white/95 px-5 py-4 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <div class="flex items-center gap-2">
-                    <svg id="brand-logo" viewBox="0 0 64 64" role="img" aria-label="Pulse logo" class="h-14 w-14 shrink-0">
+                    <svg id="brand-logo" viewBox="0 0 64 64" role="img" aria-label="On-duty logo" class="h-14 w-14 shrink-0">
                 <rect x="2" y="2" width="60" height="60" rx="16" fill="#b91c1c"/>
                 <path d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
                 <path class="logo-trace" mask="url(#logo-mask)" d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
                     <!-- The name as on the landing (mixed case, bold, tight, dark), with the badge hanging off its right, smaller -->
                     <div class="relative">
-                        <p id="brand-name" class="text-3xl font-bold tracking-tight text-ink">Pulse</p>
+                        <p id="brand-name" class="text-3xl font-bold tracking-tight text-ink">On-duty</p>
                         <span id="version-badge" class="absolute left-full top-1 ml-1.5 hidden rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white"></span>
                     </div>
                     <span id="pricing-tier-badge" class="hidden rounded-full bg-slate-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
@@ -74,7 +74,7 @@
                         <svg class="h-4 w-4 shrink-0 text-accent" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clip-rule="evenodd"/>
                         </svg>
-                        <span id="about-label" class="hidden sm:inline">About Pulse</span>
+                        <span id="about-label" class="hidden sm:inline">About On-duty</span>
                     </a>
                     <button
                         id="signin-button"
@@ -222,14 +222,14 @@
         <!-- The landing: the photo, the mark and a card. The service is by invitation, so nothing else is shown until the person is a member -->
         <section id="gate" class="hidden mx-auto my-auto flex w-full max-w-sm flex-col items-center py-10 text-center">
             <!-- The same drawing as /vendor/logo.svg (a test keeps them equal), inline so that its pulse line can sweep like a monitor -->
-            <svg id="gate-logo" viewBox="0 0 64 64" role="img" aria-label="Pulse logo" class="h-24 w-24 drop-shadow-lg">
+            <svg id="gate-logo" viewBox="0 0 64 64" role="img" aria-label="On-duty logo" class="h-24 w-24 drop-shadow-lg">
                 <rect x="2" y="2" width="60" height="60" rx="16" fill="#b91c1c"/>
                 <path d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
                 <path class="logo-trace" mask="url(#logo-mask)" d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <!-- The name is centred on its own; the badge hangs off its right side, aligned with the top of the line of text -->
             <div class="relative mt-5">
-                <h1 id="gate-brand" class="halo text-5xl font-bold tracking-tight text-ink">Pulse</h1>
+                <h1 id="gate-brand" class="halo text-5xl font-bold tracking-tight text-ink">On-duty</h1>
                 <span id="gate-badge" class="absolute left-full top-1.5 ml-2 hidden rounded-full bg-accent px-3 py-1 text-xs font-bold uppercase tracking-widest text-white"></span>
             </div>
             <p id="gate-tagline" class="halo-strong mt-3 text-balance text-lg font-semibold text-slate-900"></p>
@@ -537,7 +537,7 @@
 
     <footer class="mx-auto mb-4 w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between rounded-xl border border-line bg-white/90 px-4 py-2 shadow-sm">
-            <p id="footer-brand" class="text-xs text-slate-500">Pulse</p>
+            <p id="footer-brand" class="text-xs text-slate-500">On-duty</p>
             <p id="app-version" class="text-xs text-slate-500"></p>
         </div>
     </footer>
@@ -879,9 +879,9 @@
                 estimatedCost: 'Estimated cost:',
                 freeLabel: 'Free',
                 betaFreeLabel: 'Free during the beta',
-                brand: 'Pulse',
-                about: 'About Pulse',
-                signInRequired: 'Sign in with Google to use Pulse.',
+                brand: 'On-duty',
+                about: 'About On-duty',
+                signInRequired: 'Sign in with Google to use On-duty.',
                 gateNotRegistered: (who) => `You are signed in${who ? ` as ${who}` : ''}, but this account is not registered yet. Enter your invitation token to register.`,
                 gateTagline: 'Automatic hospital on‑call schedule generator',
                 gateEntry: 'Entry by invitation only',
@@ -1123,9 +1123,9 @@
                 estimatedCost: 'Coste estimado:',
                 freeLabel: 'Gratis',
                 betaFreeLabel: 'Gratis durante la beta',
-                brand: 'Pulso',
-                about: 'Sobre Pulso',
-                signInRequired: 'Inicia sesión con Google para usar Pulso.',
+                brand: 'On-duty',
+                about: 'Sobre On-duty',
+                signInRequired: 'Inicia sesión con Google para usar On-duty.',
                 gateNotRegistered: (who) => `Has iniciado sesión${who ? ` como ${who}` : ''}, pero esta cuenta aún no está registrada. Escribe el token de tu invitación para registrarte.`,
                 gateTagline: 'Generador automático de calendarios de guardias hospitalarias',
                 gateEntry: 'Acceso exclusivo por invitación',
@@ -2636,7 +2636,7 @@
         // Only touches the DOM and `t`, so it can run before the rest of the page is set up (it is part of the language texts)
         function applyInviteTexts() {
             const set = (id, text) => { document.querySelector(id).textContent = text; };
-            // The name of the app is a text of each language: Pulse in English, Pulso in Spanish
+            // The name of the app is a text of each language: the same name in both languages
             document.title = t.brand;
             set('#brand-name', t.brand);
             set('#gate-brand', t.brand);

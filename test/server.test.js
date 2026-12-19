@@ -254,7 +254,7 @@ describe('server settings', () => {
         expect(serverSettings({})).toEqual({host: '127.0.0.1', port: 3000, projectId: null, allowedOrigins: ['*'], adminUids: [], paymentsEnabled: false, contact: null, captchaSecret: null});
         expect(['true', 'TRUE', '1', 'yes', 'on'].map(value => serverSettings({PAYMENTS_ENABLED: value}).paymentsEnabled)).toEqual([true, true, true, true, true]);
         // The contact form emails through Resend only with its three settings
-        expect(serverSettings({RESEND_API_KEY: ' re_k ', CONTACT_FROM: 'Pulse <a@b.c>', CONTACT_TO: 'me@b.c'}).contact).toEqual({apiKey: 're_k', from: 'Pulse <a@b.c>', to: 'me@b.c'});
+        expect(serverSettings({RESEND_API_KEY: ' re_k ', CONTACT_FROM: 'On-duty <a@b.c>', CONTACT_TO: 'me@b.c'}).contact).toEqual({apiKey: 're_k', from: 'On-duty <a@b.c>', to: 'me@b.c'});
         expect(serverSettings({RESEND_API_KEY: 're_k', CONTACT_TO: 'me@b.c'}).contact).toBeNull();
         expect(serverSettings({CAPTCHA_SECRET: ' s3cret '}).captchaSecret).toBe('s3cret');
         expect(['false', '0', 'no', 'off', '', 'banana'].map(value => serverSettings({PAYMENTS_ENABLED: value}).paymentsEnabled)).toEqual([false, false, false, false, false, false]);

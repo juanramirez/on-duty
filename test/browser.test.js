@@ -189,8 +189,8 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await visible('#app-content')).toBe(false);
             expect(await evaluate(`getComputedStyle(document.querySelector('header')).display`)).toBe('none');
             expect(await evaluate(`document.documentElement.hasAttribute('data-login-required')`)).toBe(true);
-            expect(await text('#gate-brand')).toBe('Pulse');
-            expect(await evaluate(`document.title`)).toBe('Pulse');
+            expect(await text('#gate-brand')).toBe('On-duty');
+            expect(await evaluate(`document.title`)).toBe('On-duty');
             expect(await text('#gate-badge')).toBe('beta');
             expect(await text('#gate-tagline')).toBe('Automatic hospital on\u2011call schedule generator');      // (a non-breaking hyphen: "on-call" is not split across lines)
             expect(await visible('#gate-badge')).toBe(true);
@@ -263,7 +263,7 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await visible('#gate-code-form')).toBe(true);
 
             // A request for an invitation is an email to the owner
-            expect(await evaluate(`document.querySelector('#gate-links a').getAttribute('href')`)).toMatch(/^mailto:.+subject=Pulse%20invitation/);
+            expect(await evaluate(`document.querySelector('#gate-links a').getAttribute('href')`)).toMatch(/^mailto:.+subject=On-duty%20invitation/);
         }, 120000);
 
         // The author's page: a form that sends what is written to the owner's email (and keeps it), or the email itself without the form
@@ -284,7 +284,7 @@ describeIfBrowser('the webapp in a browser', () => {
             // Written but without the characters of the image: it asks for them, and sends nothing
             await waitUntil(`document.querySelector('#story-captcha-image').getAttribute('src')`, 'the image');
             expect(await evaluate(`document.querySelector('#story-captcha-label').textContent`)).toBe('Escribe los caracteres de la imagen');
-            await evaluate(`document.querySelector('#story-name').value = 'Ana'; document.querySelector('#story-email').value = 'ana@example.com'; document.querySelector('#story-message').value = 'Me encanta Pulso'; document.querySelector('#story-form').requestSubmit()`);
+            await evaluate(`document.querySelector('#story-name').value = 'Ana'; document.querySelector('#story-email').value = 'ana@example.com'; document.querySelector('#story-message').value = 'Me encanta On-duty'; document.querySelector('#story-form').requestSubmit()`);
             await waitUntil(`document.querySelector('#story-status').textContent === 'Escribe los caracteres de la imagen.'`, 'the request for the characters');
             expect(mails).toEqual([]);
 
@@ -294,14 +294,14 @@ describeIfBrowser('the webapp in a browser', () => {
             await waitUntil(`document.querySelector('#story-status').textContent === 'Los caracteres no coinciden. Prueba con la imagen nueva.'`, 'the refusal');
             await waitUntil(`document.querySelector('#story-captcha-image').getAttribute('src') !== ${JSON.stringify(before)}`, 'a new image');
             expect(mails).toEqual([]);
-            expect(await evaluate(`document.querySelector('#story-message').value`)).toBe('Me encanta Pulso');       // what was written stays
+            expect(await evaluate(`document.querySelector('#story-message').value`)).toBe('Me encanta On-duty');       // what was written stays
 
             // The right characters: it is sent, kept, emailed with the sender to answer to, and the form is cleared with a thanks
             await evaluate(`document.querySelector('#story-captcha-text').value = 'k7m2a'; document.querySelector('#story-form').requestSubmit()`);
             await waitUntil(`document.querySelector('#story-status').textContent === '¡Gracias! Tu mensaje ha llegado.'`, 'the thanks');
             expect(await evaluate(`document.querySelector('#story-message').value`)).toBe('');
             await waitUntil(`document.querySelector('#story-captcha-text').value === ''`, 'the characters to be cleared');      // each image is good once
-            expect(await backend.list()).toEqual([expect.objectContaining({name: 'Ana', email: 'ana@example.com', message: 'Me encanta Pulso', emailed: true})]);
+            expect(await backend.list()).toEqual([expect.objectContaining({name: 'Ana', email: 'ana@example.com', message: 'Me encanta On-duty', emailed: true})]);
             expect(mails).toEqual([expect.objectContaining({replyTo: 'ana@example.com'})]);
 
             // Without the form on the server (local use): the author's email, ready to write
@@ -309,7 +309,7 @@ describeIfBrowser('the webapp in a browser', () => {
             await send('Page.navigate', {url: `${base}/story?lang=en`});
             await waitUntil(`document.readyState === 'complete' && !document.querySelector('#story-mail-box').classList.contains('hidden')`, 'the email');
             expect(await evaluate(`document.querySelector('#story-form').classList.contains('hidden')`)).toBe(true);
-            expect(await evaluate(`document.querySelector('#story-mail').getAttribute('href')`)).toMatch(/^mailto:juan\.ramirez\.ruiz@gmail\.com\?subject=Pulse%20Feedback/);
+            expect(await evaluate(`document.querySelector('#story-mail').getAttribute('href')`)).toMatch(/^mailto:juan\.ramirez\.ruiz@gmail\.com\?subject=On-duty%20Feedback/);
         }, 120000);
 
         // The language: ?lang= in the address (for the visit), then what the person chose in the selector, then the browser's, then English
@@ -328,21 +328,21 @@ describeIfBrowser('the webapp in a browser', () => {
             const english = 'Entry by invitation only', spanish = 'Acceso exclusivo por invitación';
             try {
                 // the browser decides: English whatever else it speaks, Spanish for a Spanish one
-                // (the name of the app follows the language too: Pulse in English, Pulso in Spanish)
-                expect(await visit('/', 'fr-FR,fr')).toMatchObject({title: english, html: 'en', chosen: null, brand: 'Pulse', docTitle: 'Pulse'});
-                expect(await text('#about-label')).toBe('About Pulse');
+                // (the name of the app follows the language too: the same name in both languages)
+                expect(await visit('/', 'fr-FR,fr')).toMatchObject({title: english, html: 'en', chosen: null, brand: 'On-duty', docTitle: 'On-duty'});
+                expect(await text('#about-label')).toBe('About On-duty');
                 expect(await visit('/', 'en-US')).toMatchObject({title: english, html: 'en'});
-                expect(await visit('/', 'es-ES,es')).toMatchObject({title: spanish, html: 'es', brand: 'Pulso', docTitle: 'Pulso'});
-                expect(await text('#about-label')).toBe('Sobre Pulso');
+                expect(await visit('/', 'es-ES,es')).toMatchObject({title: spanish, html: 'es', brand: 'On-duty', docTitle: 'On-duty'});
+                expect(await text('#about-label')).toBe('Sobre On-duty');
                 // lang=es in the address gives Spanish to an English browser for the visit (reloads included), taken off the address...
-                expect(await visit('/?lang=es', 'en-US')).toEqual({title: spanish, html: 'es', search: '', chosen: null, brand: 'Pulso', docTitle: 'Pulso'});
+                expect(await visit('/?lang=es', 'en-US')).toEqual({title: spanish, html: 'es', search: '', chosen: null, brand: 'On-duty', docTitle: 'On-duty'});
                 // (the "About" button leads to the author's page, and takes the visit's language with it; the coffee is there, not here)
                 expect(await evaluate(`[document.querySelector('#about-link').getAttribute('href'), Boolean(document.querySelector('#coffee-link'))]`)).toEqual(['/story?lang=es', false]);
                 expect(await visit('/', 'en-US', {keepVisit: true})).toMatchObject({title: spanish});
                 // ...and it does not stick: a later visit, without the link, is in the browser's language again
                 expect(await visit('/', 'en-US')).toMatchObject({title: english, html: 'en', chosen: null});
                 // lang=en gives English to a Spanish browser for the visit, and the browser's language is back after it
-                expect(await visit('/?lang=en', 'es-ES')).toEqual({title: english, html: 'en', search: '', chosen: null, brand: 'Pulse', docTitle: 'Pulse'});
+                expect(await visit('/?lang=en', 'es-ES')).toEqual({title: english, html: 'en', search: '', chosen: null, brand: 'On-duty', docTitle: 'On-duty'});
                 expect(await visit('/', 'es-ES')).toMatchObject({title: spanish});
                 // what the person chooses with the selector does stay, and beats the browser's
                 await evaluate(`localStorage.setItem('lang', 'es')`);
@@ -551,7 +551,7 @@ describeIfBrowser('the webapp in a browser', () => {
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.text()).then(file => file.includes('d="' + document.querySelector('#brand-logo .logo-trace').getAttribute('d') + '"'))`)).toBe(true);
             expect(await evaluate(`getComputedStyle(document.querySelector('#logo-defs .logo-sweep')).animationName`)).toBe('logo-sweep');
             // The name next to it looks like the landing's (mixed case, bold, dark) and is in proportion to the logo (30 px)
-            expect(await text('#brand-name')).toBe('Pulse');
+            expect(await text('#brand-name')).toBe('On-duty');
             expect(await evaluate(`(() => { const style = getComputedStyle(document.querySelector('#brand-name')); return [style.fontSize, style.fontWeight, style.textTransform, style.color, style.fontFamily === getComputedStyle(document.querySelector('#gate-brand')).fontFamily]; })()`)).toEqual(['30px', '700', 'none', 'rgb(31, 41, 51)', true]);
             // ...with the version badge hanging off its right, smaller than the landing's and with its top at the top of the line
             const headerBadge = await evaluate(`(() => {
@@ -746,7 +746,7 @@ describeIfBrowser('the webapp in a browser', () => {
             await evaluate(`document.querySelector('#export-data-button').click()`);
             await waitUntil(`window.downloaded`, 'the download');
 
-            expect(await evaluate(`window.downloaded`)).toBe('pulse-data.json');
+            expect(await evaluate(`window.downloaded`)).toBe('on-duty-data.json');
             const data = JSON.parse(await evaluate(`window.blobs[0].text()`));
             expect(data.uid).toBe('ann');
             expect(data.config.doctors.map(doctor => doctor.id)).toEqual(['zoe', 'zed']);
