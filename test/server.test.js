@@ -81,6 +81,15 @@ describe('the API needs a logged-in user', () => {
     });
 
     // The page used to load Tailwind, Chart.js and Firebase from third-party CDNs, which told them who was using the service
+    it('makes the browser revalidate the libraries (same name, new content) and answers 304 when they did not change', async () => {
+        const first = await call(null, '/vendor/tailwind.css');
+        const etag = first.headers.get('etag');
+        expect(first.headers.get('cache-control')).toBe('no-cache');
+        expect(etag).toMatch(/^"[0-9a-f]{20}"$/);
+        const again = await call(null, '/vendor/tailwind.css', {headers: {'if-none-match': etag}});
+        expect(again.status).toBe(304);
+    });
+
     it('serves the libraries of the page itself, publicly, and nothing else from the disk', async () => {
         const html = await (await call(null, '/')).text();
         expect(html).not.toMatch(/<(script|link)[^>]+(src|href)="https?:/);
