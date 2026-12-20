@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The history of schedules and the preferences are written by the browser itself, each person only in their own folder
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid));
+    }
+
+    // The configurations are read and written only by the server (Admin credentials, which skip these rules)
+    match /userConfigs/{document} {
+      allow read, write: if false;
+    }
+
+    // Credits, their ledger and the open reserves: written and read only by the server
+    match /credits/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /creditHolds/{document} {
+      allow read, write: if false;
+    }
+
+    // Members and invitations (only the hash of each token): written and read only by the server. Being in `members` is what lets
+    // someone use their own folder above.
+    match /members/{document} {
+      allow read, write: if false;
+    }
+
+    match /invitations/{document} {
+      allow read, write: if false;
+    }
+
+    // API keys (only the hash of each one): written and read only by the server
+    match /apiKeys/{document} {
+      allow read, write: if false;
+    }
+
+    // Messages of the contact form: written and read only by the server
+    match /contactMessages/{document} {
+      allow read, write: if false;
+    }
+
+    // Anything else: nobody
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
