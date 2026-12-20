@@ -373,6 +373,20 @@ describeIfBrowser('the webapp in a browser', () => {
             }
         }, 120000);
 
+        // Choosing a language in the selector keeps it in the account too: otherwise the account's older language flipped the page back on load
+        it('keeps in the account the language chosen in the selector', async () => {
+            await withRegistration();
+            await members.redeem('ana', (await members.createInvitation('root', {label: 'Ana'})).token);
+            await waitUntil(`!document.querySelector('#gate').classList.contains('hidden')`, 'the landing');
+            await evaluate(`sessionStorage.clear(); localStorage.setItem('lang', 'en')`);
+            await send('Page.navigate', {url: `${base}/`});
+            await waitUntil(`document.readyState === 'complete' && document.body.dataset.authReady === 'true'`, 'the page');
+            await evaluate(`window.savedPrefs = null; cloudPrefs.save = async (prefs) => { window.savedPrefs = prefs; }; accountLang = 'es'`);
+            await evaluate(`handleAuthState({getIdToken: async () => 'token-ana', email: 'ana@example.com', displayName: 'Ana Pérez', photoURL: ''})`);
+            await evaluate(`chooseLanguage('en')`);
+            expect(await evaluate(`[window.savedPrefs, accountLang, localStorage.getItem('lang')]`)).toEqual([{lang: 'en'}, 'en', 'en']);
+        }, 120000);
+
         // A link that asks for a language other than the one the person had: offer to keep it in the account (signed in only)
         it('asks whether to keep in the account the language that a link asked for, when the account does not keep it', async () => {
             await withRegistration();
@@ -831,7 +845,7 @@ describeIfBrowser('the webapp in a browser', () => {
                 expect(await hidden('#credits-box')).toBe(true);
                 expect(await hidden('#price-estimate')).toBe(true);
                 expect(await hidden('#pricing-tier-badge')).toBe(true);
-                expect(await evaluate(`document.querySelector('#version-badge').textContent`)).toBe('beta\nfree');       // a free service says so next to "beta"
+                expect(await evaluate(`document.querySelector('#version-badge').textContent`)).toBe('free\nbeta');       // a free service says so next to "beta"
                 expect(await credits.ledger('ann')).toEqual([]);
             }, 120000);
 

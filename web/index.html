@@ -888,7 +888,7 @@
                 estimatedCost: 'Estimated cost:',
                 freeLabel: 'Free',
                 betaFreeLabel: 'Free during the beta',
-                badgeFree: 'free',
+                badgeFreeBeta: 'free\nbeta',
                 brand: 'On-duty',
                 about: 'About On-duty',
                 signInRequired: 'Sign in with Google to use On-duty.',
@@ -1133,7 +1133,7 @@
                 estimatedCost: 'Coste estimado:',
                 freeLabel: 'Gratis',
                 betaFreeLabel: 'Gratis durante la beta',
-                badgeFree: 'gratuita',
+                badgeFreeBeta: 'beta\ngratuita',
                 brand: 'On-duty',
                 about: 'Sobre On-duty',
                 signInRequired: 'Inicia sesión con Google para usar On-duty.',
@@ -1378,9 +1378,17 @@
         el.labelExpandPrefs.textContent = t.expandPreferences;
         el.langSelect.value = locale.startsWith('es') ? 'es' : 'en';
         el.apiToggle.title = t.apiToggle;
-        el.langSelect.addEventListener('change', () => {
-            localStorage.setItem('lang', el.langSelect.value);       // the choice (it also ends the visit's ?lang=)
+        // The choice in the selector: kept on this device (it also ends the visit's ?lang=) AND in the account when signed in. Without the
+        // second, the account's older language came back on the next load (loadSettingsFromCloud) and flipped the page back.
+        const chooseLanguage = async (lang) => {
+            localStorage.setItem('lang', lang);
             try { sessionStorage.removeItem('langVisit'); } catch { /* nothing to remove */ }
+            if (currentUser) {
+                try { await cloudPrefs.save({lang}); accountLang = lang; } catch { /* the choice still holds on this device */ }
+            }
+        };
+        el.langSelect.addEventListener('change', async () => {
+            await chooseLanguage(el.langSelect.value);
             location.reload();
         });
         el.labelWeekStart.textContent = t.labelWeekStart;
@@ -2645,13 +2653,13 @@
         });
 
         // ---- Registration: the service is by invitation (the server says so in /api/public-config) ----
-        // The badge hanging off the name (landing and header): "v1.2" once released, "beta" before, and "beta" over "free" while nobody is charged.
+        // The badge hanging off the name (landing and header): "v1.2" once released, "beta" before, and "free beta" on two lines (in Spanish "beta gratuita": the adjective goes after) while nobody is charged.
         // `badgeInfo` is filled from /api/public-config (and /api/config); the label follows the language.
         function renderVersionBadges() {
             if (!badgeInfo.version) return;
             const released = parseInt(badgeInfo.version, 10) >= 1;
             const free = !released && badgeInfo.payments === false;
-            const label = released ? `v${badgeInfo.version}` : (free ? `beta\n${t.badgeFree}` : 'beta');
+            const label = released ? `v${badgeInfo.version}` : (free ? t.badgeFreeBeta : 'beta');
             for (const badge of document.querySelectorAll('#gate-badge, #version-badge')) {
                 badge.textContent = label; badge.classList.toggle('badge-two', free); badge.classList.remove('hidden');
             }
