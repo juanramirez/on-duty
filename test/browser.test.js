@@ -562,8 +562,8 @@ describeIfBrowser('the webapp in a browser', () => {
             await evaluate(`handleAuthState({getIdToken: async () => 'token-ana', email: 'ana@example.com', displayName: 'Ana Pérez', photoURL: ''})`);
             await waitUntil(`!document.querySelector('#user-menu').classList.contains('hidden')`, 'the user button');
 
-            // The logo of the header: 32 px (a bit bigger than the O of the name; it was 56, and 28 before that), the same drawing as the file, and its pulse line sweeps too
-            expect(await evaluate(`document.querySelector('#brand-logo').getBoundingClientRect().width`)).toBe(32);
+            // The logo of the header: 40 px (between 32, too small, and 56, too big; it was 28 at first), the same drawing as the file, and its pulse line sweeps too
+            expect(await evaluate(`document.querySelector('#brand-logo').getBoundingClientRect().width`)).toBe(40);
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.text()).then(file => file.includes('d="' + document.querySelector('#brand-logo .logo-trace').getAttribute('d') + '"'))`)).toBe(true);
             expect(await evaluate(`getComputedStyle(document.querySelector('#logo-defs .logo-sweep')).animationName`)).toBe('logo-sweep');
             // The name next to it looks like the landing's (mixed case, bold, dark) and is in proportion to the logo (30 px)
