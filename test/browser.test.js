@@ -831,7 +831,7 @@ describeIfBrowser('the webapp in a browser', () => {
                 expect(await hidden('#credits-box')).toBe(true);
                 expect(await hidden('#price-estimate')).toBe(true);
                 expect(await hidden('#pricing-tier-badge')).toBe(true);
-                expect(await evaluate(`document.querySelector('#version-badge').textContent`)).toBe('beta · free');       // a free service says so next to "beta"
+                expect(await evaluate(`document.querySelector('#version-badge').textContent`)).toBe('beta\nfree');       // a free service says so next to "beta"
                 expect(await credits.ledger('ann')).toEqual([]);
             }, 120000);
 

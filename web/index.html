@@ -16,6 +16,10 @@
         html[data-login-required] #app-content, html[data-login-required] header, html[data-login-required] footer { display: none; }
         /* The landing shows only the photo and the card: no header over it */
         body.gate-open header, body.gate-open footer { display: none; }
+        /* While the service is free the badge has two centred lines ("beta" over "free"): a bit bigger than the one-line badge */
+        .badge-two.badge-two { white-space: pre-line; text-align: center; line-height: 1.2; border-radius: .9rem; }
+        #gate-badge.badge-two { font-size: .8rem; padding: .35rem .85rem; }
+        #version-badge.badge-two { font-size: .65rem; padding: .2rem .6rem; }
         .halo { text-shadow: 0 0 14px rgba(255,255,255,.95), 0 0 4px rgba(255,255,255,.9); }
         /* The tagline is small text over the photo: a thicker light halo, so it reads wherever the photo is dark or busy */
         .halo-strong { text-shadow: 0 0 2px #fff, 0 0 5px #fff, 0 0 10px #fff, 0 0 18px rgba(255,255,255,.95), 0 0 30px rgba(255,255,255,.85); }
@@ -2641,13 +2645,16 @@
         });
 
         // ---- Registration: the service is by invitation (the server says so in /api/public-config) ----
-        // The badge hanging off the name (landing and header): "v1.2" once released, "beta" before, and "beta · free" while nobody is charged.
+        // The badge hanging off the name (landing and header): "v1.2" once released, "beta" before, and "beta" over "free" while nobody is charged.
         // `badgeInfo` is filled from /api/public-config (and /api/config); the label follows the language.
         function renderVersionBadges() {
             if (!badgeInfo.version) return;
             const released = parseInt(badgeInfo.version, 10) >= 1;
-            const label = released ? `v${badgeInfo.version}` : (badgeInfo.payments === false ? `beta · ${t.badgeFree}` : 'beta');
-            for (const badge of document.querySelectorAll('#gate-badge, #version-badge')) { badge.textContent = label; badge.classList.remove('hidden'); }
+            const free = !released && badgeInfo.payments === false;
+            const label = released ? `v${badgeInfo.version}` : (free ? `beta\n${t.badgeFree}` : 'beta');
+            for (const badge of document.querySelectorAll('#gate-badge, #version-badge')) {
+                badge.textContent = label; badge.classList.toggle('badge-two', free); badge.classList.remove('hidden');
+            }
         }
         // Only touches the DOM and `t`, so it can run before the rest of the page is set up (it is part of the language texts)
         function applyInviteTexts() {
