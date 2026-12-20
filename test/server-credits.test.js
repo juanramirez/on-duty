@@ -225,6 +225,7 @@ describe('with payments turned off', () => {
         expect(await json(await call('ana', '/api/credits'))).toEqual({enabled: false});
         expect(await json(await call('ana', '/api/quote?month=2026-12'))).toMatchObject({enabled: false, payments: false, price: 0, minimum: 0, balance: null, affordable: true, allowed: true});
         expect((await json(await call('ana', '/api/config'))).payments).toBe(false);
+        expect((await json(await call(null, '/api/public-config'))).payments).toBe(false);      // the landing shows "beta · free" before anybody signs in
     });
 
     it('reserves and charges nothing (the credits it would have are untouched)', async () => {

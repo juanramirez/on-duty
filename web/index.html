@@ -879,6 +879,7 @@
                 estimatedCost: 'Estimated cost:',
                 freeLabel: 'Free',
                 betaFreeLabel: 'Free during the beta',
+                badgeFree: 'free',
                 brand: 'On-duty',
                 about: 'About On-duty',
                 signInRequired: 'Sign in with Google to use On-duty.',
@@ -1123,6 +1124,7 @@
                 estimatedCost: 'Coste estimado:',
                 freeLabel: 'Gratis',
                 betaFreeLabel: 'Gratis durante la beta',
+                badgeFree: 'gratuita',
                 brand: 'On-duty',
                 about: 'Sobre On-duty',
                 signInRequired: 'Inicia sesión con Google para usar On-duty.',
@@ -1349,6 +1351,8 @@
         el.labelLanguage.textContent = t.labelLanguage;
         el.labelSignin.textContent = t.signin;
         el.labelEmailSignin.textContent = t.emailSignin;
+        // (declared here, not next to renderVersionBadges: applyInviteTexts() below runs before that part of the script)
+        const badgeInfo = {version: null, payments: true};
         applyInviteTexts();
         el.labelEmailInput.textContent = t.emailLabel;
         el.emailSend.textContent = t.emailSend;
@@ -1862,10 +1866,9 @@
             el.pricingTierBadge.textContent = tierLabel ?? '';
             el.pricingTierBadge.classList.toggle('hidden', !tierLabel || configState.beta === true || configState.payments === false);
             if (configState.version) {
-                const major = parseInt(configState.version, 10);
-                const versionLabel = major >= 1 ? `v${configState.version}` : 'beta';
-                el.versionBadge.textContent = versionLabel;
-                el.versionBadge.classList.remove('hidden');
+                badgeInfo.version = configState.version;
+                badgeInfo.payments = configState.payments !== false;
+                renderVersionBadges();
                 el.appVersion.textContent = configState.version;
             }
             setDirty(false);
@@ -2633,6 +2636,14 @@
         });
 
         // ---- Registration: the service is by invitation (the server says so in /api/public-config) ----
+        // The badge hanging off the name (landing and header): "v1.2" once released, "beta" before, and "beta · free" while nobody is charged.
+        // `badgeInfo` is filled from /api/public-config (and /api/config); the label follows the language.
+        function renderVersionBadges() {
+            if (!badgeInfo.version) return;
+            const released = parseInt(badgeInfo.version, 10) >= 1;
+            const label = released ? `v${badgeInfo.version}` : (badgeInfo.payments === false ? `beta · ${t.badgeFree}` : 'beta');
+            for (const badge of document.querySelectorAll('#gate-badge, #version-badge')) { badge.textContent = label; badge.classList.remove('hidden'); }
+        }
         // Only touches the DOM and `t`, so it can run before the rest of the page is set up (it is part of the language texts)
         function applyInviteTexts() {
             const set = (id, text) => { document.querySelector(id).textContent = text; };
@@ -2646,6 +2657,7 @@
             for (const logo of document.querySelectorAll('#brand-logo, #gate-logo')) logo.setAttribute('aria-label', `${t.brand} logo`);
             // The "About" button leads to the author's page (a link's language goes with it)
             document.querySelector('#about-link').href = visitLang ? `/story?lang=${visitLang}` : '/story';
+            renderVersionBadges();
             set('#gate-tagline', t.gateTagline);
             set('#lang-prompt-text', t.langPromptText);
             set('#lang-prompt-yes', t.langPromptYes);
@@ -2724,8 +2736,9 @@
                 loginRequired = info.loginRequired === true;
                 if (info.version) {
                     // The badge of the landing and the one of the header, from the same place and before anybody has signed in
-                    const label = parseInt(info.version, 10) >= 1 ? `v${info.version}` : 'beta';
-                    for (const badge of [gate.badge, el.versionBadge]) { badge.textContent = label; badge.classList.remove('hidden'); }
+                    badgeInfo.version = info.version;
+                    badgeInfo.payments = info.payments !== false;
+                    renderVersionBadges();
                 }
             } catch { loginRequired = false; }
             if (loginRequired && gate.box.classList.contains('hidden')) {
