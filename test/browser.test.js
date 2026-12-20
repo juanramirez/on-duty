@@ -366,6 +366,8 @@ describeIfBrowser('the webapp in a browser', () => {
                 expect(await evaluate(`Object.keys(prefsToSave())`)).toEqual(['apiEndpoint', 'weekStart']);
                 await evaluate(`localStorage.setItem('lang', 'en')`);
                 expect(await evaluate(`prefsToSave().lang`)).toBe('en');
+                // An API address saved while trying the app locally must not follow the account to the website
+                expect(await evaluate(`apiEndpointFor('http://localhost:3000') === location.origin`)).toBe(true);
             } finally {
                 await send('Emulation.setUserAgentOverride', {userAgent, acceptLanguage: 'en-US'});
             }

@@ -731,12 +731,17 @@
             await cloudPrefs.save(prefsToSave());
         };
 
+        // The page and its API are the same server, so served over http(s) the API is this origin, whatever the account saved: an address saved
+        // while trying the app locally (http://localhost:3000) must not follow the account to the website and block every request (CORS).
+        // Only a page opened from a file (the desktop app) keeps the saved address.
+        const apiEndpointFor = (saved) => location.protocol.startsWith('http') ? location.origin : (saved || el.api.value);
+
         const loadSettingsFromCloud = async () => {
             if (!currentUser) return;
             const snap = await userRef().collection('settings').doc('prefs').get();
             if (!snap.exists) return;
             const s = snap.data();
-            if (s.apiEndpoint) el.api.value = s.apiEndpoint;
+            el.api.value = apiEndpointFor(s.apiEndpoint);
             const savedLang = s.lang?.startsWith('es') ? 'es' : s.lang ? 'en' : null;
             accountLang = savedLang;
             const currentLang = locale.startsWith('es') ? 'es' : 'en';
