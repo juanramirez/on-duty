@@ -1,6 +1,6 @@
 {
   "name": "on-duty",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "On duty schedule organizer for hospital services based on evolutionary algorithms",
   "type": "module",
   "main": "lib/index.js",
