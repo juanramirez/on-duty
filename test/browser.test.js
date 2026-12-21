@@ -217,7 +217,7 @@ describeIfBrowser('the webapp in a browser', () => {
             // The logo: the mark of the landing and the icon of the page
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.headers.get('content-type'))`)).toBe('image/svg+xml');
             expect(await evaluate(`document.querySelector('link[rel=icon]').getAttribute('href')`)).toBe('/vendor/logo.svg');
-            expect(await evaluate(`document.querySelector('#gate-logo').getBoundingClientRect().width`)).toBe(96);
+            expect(await evaluate(`document.querySelector('#gate-logo').getBoundingClientRect().width`)).toBe(56);
             // The inline logo of the landing draws the same as the file of the icon and the header (it is the same drawing, animated)
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.text()).then(file => { const trace = document.querySelector('#gate-logo .logo-trace').getAttribute('d'); return file.includes('d="' + trace + '"') && file.includes('fill="#b91c1c"') && file.includes('viewBox="0 0 64 64"'); })`)).toBe(true);
             // A blurred photo of a hospital behind it, which is really served
@@ -562,8 +562,8 @@ describeIfBrowser('the webapp in a browser', () => {
             await evaluate(`handleAuthState({getIdToken: async () => 'token-ana', email: 'ana@example.com', displayName: 'Ana Pérez', photoURL: ''})`);
             await waitUntil(`!document.querySelector('#user-menu').classList.contains('hidden')`, 'the user button');
 
-            // The logo of the header: much bigger than it was (56 px, it was 28), the same drawing as the file, and its pulse line sweeps too
-            expect(await evaluate(`document.querySelector('#brand-logo').getBoundingClientRect().width`)).toBe(56);
+            // The logo of the header: 40 px (between 32, too small, and 56, too big; it was 28 at first), the same drawing as the file, and its pulse line sweeps too
+            expect(await evaluate(`document.querySelector('#brand-logo').getBoundingClientRect().width`)).toBe(40);
             expect(await evaluate(`fetch('/vendor/logo.svg').then(response => response.text()).then(file => file.includes('d="' + document.querySelector('#brand-logo .logo-trace').getAttribute('d') + '"'))`)).toBe(true);
             expect(await evaluate(`getComputedStyle(document.querySelector('#logo-defs .logo-sweep')).animationName`)).toBe('logo-sweep');
             // The name next to it looks like the landing's (mixed case, bold, dark) and is in proportion to the logo (30 px)

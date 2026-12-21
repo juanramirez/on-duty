@@ -53,17 +53,19 @@
         </defs>
     </svg>
     <main class="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-5 sm:px-6 lg:px-8">
-        <header class="rounded-xl border border-line bg-white/95 px-5 py-4 shadow-sm">
+        <header>
+            <!-- The brand and the buttons sit on the photo, outside the white card (which keeps only the title): the name of the app and the
+                 title ("On-duty schedule generator") are not read together in one box -->
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <div class="flex items-center gap-2">
-                    <svg id="brand-logo" viewBox="0 0 64 64" role="img" aria-label="On-duty logo" class="h-14 w-14 shrink-0">
+                    <svg id="brand-logo" viewBox="0 0 64 64" role="img" aria-label="On-duty logo" class="h-10 w-10 shrink-0">
                 <rect x="2" y="2" width="60" height="60" rx="16" fill="#b91c1c"/>
                 <path d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
                 <path class="logo-trace" mask="url(#logo-mask)" d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
                     <!-- The name as on the landing (mixed case, bold, tight, dark), with the badge hanging off its right, smaller -->
                     <div class="relative">
-                        <p id="brand-name" class="text-3xl font-bold tracking-tight text-ink">On-duty</p>
+                        <p id="brand-name" class="halo text-3xl font-bold tracking-tight text-ink">On-duty</p>
                         <span id="version-badge" class="absolute left-full top-1 ml-1.5 hidden rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white"></span>
                     </div>
                     <span id="pricing-tier-badge" class="hidden rounded-full bg-slate-600 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-white"></span>
@@ -211,8 +213,10 @@
                 </div><!-- end top controls row -->
                 </div><!-- end right column -->
             </div><!-- end top row -->
-            <h1 id="page-title" class="mt-3 text-3xl font-semibold tracking-normal text-ink sm:text-4xl">On-duty schedule generator</h1>
-            <p id="page-subtitle" class="mt-1.5 text-sm text-slate-500"></p>
+            <div class="mt-4 rounded-xl border border-line bg-white/95 px-5 py-4 shadow-sm">
+                <h1 id="page-title" class="text-3xl font-semibold tracking-normal text-ink sm:text-4xl">On-duty schedule generator</h1>
+                <p id="page-subtitle" class="mt-1.5 text-sm text-slate-500"></p>
+            </div>
         </header>
 
         <section id="message" class="hidden mt-4 rounded-md border px-4 py-3 text-sm"></section>
@@ -226,7 +230,7 @@
         <!-- The landing: the photo, the mark and a card. The service is by invitation, so nothing else is shown until the person is a member -->
         <section id="gate" class="hidden mx-auto my-auto flex w-full max-w-sm flex-col items-center py-10 text-center">
             <!-- The same drawing as /vendor/logo.svg (a test keeps them equal), inline so that its pulse line can sweep like a monitor -->
-            <svg id="gate-logo" viewBox="0 0 64 64" role="img" aria-label="On-duty logo" class="h-24 w-24 drop-shadow-lg">
+            <svg id="gate-logo" viewBox="0 0 64 64" role="img" aria-label="On-duty logo" class="h-14 w-14 drop-shadow-lg">
                 <rect x="2" y="2" width="60" height="60" rx="16" fill="#b91c1c"/>
                 <path d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/>
                 <path class="logo-trace" mask="url(#logo-mask)" d="M7 35 H19 L24.5 24 L32 47 L39.5 14 L45 35 H57" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
